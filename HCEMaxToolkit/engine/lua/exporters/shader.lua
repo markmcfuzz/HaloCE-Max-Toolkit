@@ -11,6 +11,7 @@ local shader = {
         shader_model = true,
         shader_model_extended = true,
         shader_environment = true,
+        shader_surface = true,
         shader_transparent_chicago = true,
         shader_transparent_chicago_extended = true,
         shader_transparent_generic = true,

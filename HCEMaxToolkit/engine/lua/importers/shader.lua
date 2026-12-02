@@ -11,6 +11,7 @@ local shader = {
         "shader_model",
         "shader_model_extended",
         "shader_environment",
+        "shader_surface",
         "shader_transparent_chicago",
         "shader_transparent_chicago_extended",
         "shader_transparent_generic",
