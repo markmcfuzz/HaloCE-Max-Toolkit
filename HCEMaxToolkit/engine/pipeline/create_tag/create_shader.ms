@@ -18,7 +18,7 @@
 -------------------------------------------------------
 
 -- FourCC name tags accepted in material names ("armor #soso")
-global _shaderFourCCs = #("soso", "sose", "schi", "scex", "sotr", "sgla", "smet", "swat", "spla", "senv")
+global _shaderFourCCs = #("soso", "sose", "schi", "scex", "sotr", "sgla", "smet", "swat", "spla", "senv", "ssur")
 
 -- Effect file each shader type is previewed with (chicago_extended shares chicago's)
 fn shaderTypeToFxName shaderType =
@@ -36,7 +36,7 @@ fn shaderTypeFromFxFile fxFile =
 	if fxFile == undefined or fxFile == "" then return undefined
 	local fxName = toLower (getFilenameFile fxFile)
 	local known = #("shader_model", "shader_model_extended", "shader_transparent_chicago", "shader_transparent_generic", "shader_transparent_glass", \
-		"shader_transparent_meter", "shader_transparent_water", "shader_transparent_plasma", "shader_environment")
+		"shader_transparent_meter", "shader_transparent_water", "shader_transparent_plasma", "shader_environment", "shader_surface")
 	if (findItem known fxName) > 0 then fxName else undefined
 )
 
@@ -695,6 +695,71 @@ fn readShaderEnvironmentFields r =
 )
 
 -------------------------------------------------------
+-- shader_surface
+-------------------------------------------------------
+-- Bitmap, scale and offset of one map
+fn _readSurfaceMap r param key =
+(
+	r.fieldBitmap ((param + "Texture") as name) key enableParam:(("Enable" + param) as name)
+	r.fieldPoint2 ((param + "ScaleX") as name) ((param + "ScaleY") as name) (key + "Scale")
+	r.fieldPoint2 ((param + "OffsetX") as name) ((param + "OffsetY") as name) (key + "Offset")
+)
+
+fn readShaderSurfaceFields r =
+(
+	_readBaseShaderFields r
+
+	r.fieldFlag #BaseAlphaTest "flags" 1
+	r.fieldFlag #DetailAfterReflection "flags" 2
+	_readSurfaceMap r "BaseMap" "baseMap"
+	_readSurfaceMap r "BaseBlendMap" "baseBlendMap"
+	_readSurfaceMap r "BaseNormalMap" "baseNormalMap"
+	_readSurfaceMap r "ColorMask" "colorMask"
+	_readSurfaceMap r "IlluminationMap" "illuminationMap"
+	r.fieldFloat #BaseNormalCoefficient "baseNormalCoefficient"
+	r.fieldFloat #IlluminationPower "illuminationPower"
+
+	for n = 1 to 4 do
+	(
+		local d = n as string
+		_readSurfaceMap r ("Detail" + d + "Map") ("detailMap" + d)
+		_readSurfaceMap r ("NormalDetail" + d + "Map") ("normalDetail" + d)
+		r.fieldEnum (("Detail" + d + "Function") as name) ("detail" + d + "Function")
+		r.fieldFloat (("NormalDetail" + d + "Coefficient") as name) ("normalDetail" + d + "Coefficient")
+
+		r.fieldFlag (("ColorChannel" + d) as name) "colorChannels" n
+		r.fieldEnum (("Color" + d + "Source") as name) ("color" + d + "Source")
+		r.fieldRGB (("Color" + d) as name) ("color" + d)
+
+		r.fieldFlag (("IlluminationChannel" + d) as name) "illuminationChannels" n
+		r.fieldEnum (("Illumination" + d + "Source") as name) ("illumination" + d + "Source")
+		r.fieldEnum (("Animation" + d + "Function") as name) ("animation" + d + "Function")
+		r.fieldFloat (("Animation" + d + "Period") as name) ("animation" + d + "Period")
+		r.fieldRGB (("Illumination" + d + "LowerBound") as name) ("illumination" + d + "LowerBound")
+		r.fieldRGB (("Illumination" + d + "UpperBound") as name) ("illumination" + d + "UpperBound")
+	)
+
+	-- Without a bitmap there are no reflections, though the shader's switches start on
+	r.fieldBitmap #ReflectionMapTexture "reflectionMap" enableParam:#EnableReflectionMap
+	local cubeFile = r.getParam #ReflectionMapTexture
+	local count = if cubeFile == undefined or cubeFile == "" then 0 else r.countEnabled "EnableReflection" 1 4 firstAlwaysOn:false
+	r.addBlock "reflectionMaps" count
+	for i = 1 to count do
+	(
+		local pre = "Reflection" + (i as string)
+		local key = "reflectionMaps[" + ((i - 1) as string) + "]."
+		local targets = #("BaseMap", "Detail1", "Detail2", "Detail3", "Detail4")
+		for b = 1 to 5 do
+			r.fieldFlag ((pre + "Target" + targets[b]) as name) (key + "targetMap") b
+		r.fieldInt ((pre + "Index") as name) (key + "cubemapIndex")
+		r.fieldFloat ((pre + "ParallelBrightness") as name) (key + "parallelBrightness")
+		r.fieldRGB ((pre + "ParallelColor") as name) (key + "parallelBrightnessColor")
+		r.fieldFloat ((pre + "PerpendicularBrightness") as name) (key + "perpendicularBrightness")
+		r.fieldRGB ((pre + "PerpendicularColor") as name) (key + "perpendicularBrightnessColor")
+	)
+)
+
+-------------------------------------------------------
 -- Dispatcher and writer
 -------------------------------------------------------
 
@@ -716,6 +781,7 @@ fn readDxMaterialShaderFields dxMat shaderType =
 		"shader_transparent_plasma": readShaderPlasmaFields r
 		"shader_transparent_glass": readShaderGlassFields r
 		"shader_environment": readShaderEnvironmentFields r
+		"shader_surface": readShaderSurfaceFields r
 		default: return undefined
 	)
 	r
