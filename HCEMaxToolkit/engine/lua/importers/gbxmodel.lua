@@ -42,8 +42,9 @@ local function addCompressedVertices(mesh, vertices, scale, uScale, vScale)
         local position = vertex["position"]
         push(mesh.positions, position[1] * scale, position[2] * scale, position[3] * scale)
         push(mesh.normals, decompressNormal(vertex["normal[11.11.10-bit]"]))
+        -- Scale first, then flip V (flipping first shifts V when the scale is not whole)
         push(mesh.uvs, (vertex["texture coordinate u[16-bit]"] / 32767) * uScale,
-             (1 - vertex["texture coordinate v[16-bit]"] / 32767) * vScale)
+             1 - (vertex["texture coordinate v[16-bit]"] / 32767) * vScale)
         push(mesh.nodes, validNodePair(intDivide(vertex["node0 index(x3)"], 3) + 1,
                                        intDivide(vertex["node1 index(x3)"], 3) + 1))
         local weight = vertex["node0 weight[16-bit]"] / 32767
@@ -65,7 +66,7 @@ local function addUncompressedVertices(mesh, vertices, localNodes, scale, uScale
         local normal = vertex["normal"]
         push(mesh.normals, normalize(normal[1], normal[2], normal[3]))
         local uv = vertex["texture coords"]
-        push(mesh.uvs, uv[1] * uScale, (1 - uv[2]) * vScale)
+        push(mesh.uvs, uv[1] * uScale, 1 - uv[2] * vScale)
 
         local node0, node1 = vertex["node0 index"], vertex["node1 index"]
         if localCount > 0 then
