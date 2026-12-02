@@ -1,5 +1,6 @@
 -- gbxmodel/model -> 3ds Max: nodes, regions/markers, shaders and one merged mesh per geometry.
 -- Read in Max by builders\tag\gbxmodel\lua_reader.ms; options: { halo scale }.
+
 local packed = require "importers.shared.packed"
 
 local normalize, decompressNormal = packed.normalize, packed.decompressNormal
