@@ -193,8 +193,15 @@ function definitions:compileStruct(group, structName)
 
     local offset = 0
     local used = {}
+    local heading -- explanation marked "section": the next field starts it in the tag editor
+    local subheading -- marked "subsection": a title above the next field, inside its section
     for _, fd in ipairs(def.fields) do
         local t = fd.type
+        if t == "explanation" and fd.section then
+            heading = fd.name
+        elseif t == "explanation" and fd.subsection then
+            subheading = fd.name
+        end
         local fieldReadAs, size, sub, count, maxCount
         if t == "pad" or t == "skip" then
             fieldReadAs, size = readAs.skip, fd.definition
@@ -243,8 +250,13 @@ function definitions:compileStruct(group, structName)
                 maxCount = maxCount,
                 type = t,
                 definition = fd.definition,
+                enabledBy = fd.enabled_by, -- tag reference of this struct that turns it on in the editor
+                enabledBit = fd.enabled_by_bit, -- {field, bit}: flag that must also be on
+                heading = heading,
+                subheading = subheading,
                 owner = owner
             }
+            heading, subheading = nil, nil
             if fieldReadAs == readAs.tagRef or fieldReadAs == readAs.data or fieldReadAs ==
                 readAs.block then
                 c.hasTail = true

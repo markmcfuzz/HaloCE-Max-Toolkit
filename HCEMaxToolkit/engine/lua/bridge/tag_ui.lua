@@ -78,6 +78,14 @@ local partLabels = {
 local function fieldLayout(field, key, help)
     local t, r = field.type, field.readAs
     local item = {name = field.name, key = key, help = help, partLabels = partLabels[t]}
+    item.subheading = field.subheading
+    if field.enabledBy then
+        local prefix = key:sub(1, #key - #field.key)
+        item.enabledBy = prefix .. field.enabledBy
+        if field.enabledBit then
+            item.enabledBit = {key = prefix .. field.enabledBit.field, bit = field.enabledBit.bit}
+        end
+    end
     local options = fieldOptions(field)
     if t:find("_enum$") and options then
         item.kind, item.options = "enum", options
@@ -175,6 +183,13 @@ local function collectSections(structDef, prefix, title, sections)
     local section = {title = capitalize(title), fields = {}}
     for _, field in ipairs(structDef.fields) do
         local key, help = prefix .. field.key, title .. "." .. field.key
+        -- A heading of the definition: same tag block, its own foldable section
+        if field.heading then
+            if #section.fields > 0 then
+                sections[#sections + 1] = section
+            end
+            section = {title = field.heading, fields = {}}
+        end
         if field.readAs == readAs.struct then
             collectSections(field.sub, key .. ".", field.key, sections)
         elseif field.readAs == readAs.block or field.readAs == readAs.array then
