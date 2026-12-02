@@ -89,6 +89,11 @@ rollout settingsImportRollout "Import Settings" width:225 (
 			tooltip:"Imports camera animation keyframes. If disabled, the camera with animation will not be imported."
 	)
 
+	group "GlyphFX" (
+		checkbox chk_xboxChannelOrder "Xbox Multipurpose Channel Order"
+			tooltip:"shader_model and shader_model_extended read their multipurpose map in Xbox channel order in the viewport, even when the tag's flag is off. The tag keeps its flag."
+	)
+
 	on settingsImportRollout open do (
 		chk_gbxNodes.checked                  = configManager.getBool "import_gbxmodel"      "import_nodes"                  true
 		chk_gbxMarkers.checked                = configManager.getBool "import_gbxmodel"      "import_markers"                true
@@ -111,6 +116,7 @@ rollout settingsImportRollout "Import Settings" width:225 (
 		chk_weatherPolyhedra.checked          = configManager.getBool "import_structure_bsp" "import_weather_polyhedra"      true
 		chk_markers.checked                   = configManager.getBool "import_structure_bsp" "import_markers"                true
 		chk_cameraAnimation.checked           = configManager.getBool "import_camera_track" "import_camera_animation"      true
+		chk_xboxChannelOrder.checked          = configManager.getBool "import_glyphfx"      "xbox_channel_order"           false
 	)
 
 	on chk_gbxNodes                  changed val do (writeSetting "import_gbxmodel" "import_nodes" val; chk_gbxReuseNodes.enabled = val)
@@ -131,6 +137,7 @@ rollout settingsImportRollout "Import Settings" width:225 (
 	on chk_weatherPolyhedra          changed val do writeSetting "import_structure_bsp" "import_weather_polyhedra"      val
 	on chk_markers                   changed val do writeSetting "import_structure_bsp" "import_markers"                val
 	on chk_cameraAnimation           changed val do writeSetting "import_camera_track" "import_camera_animation"      val
+	on chk_xboxChannelOrder          changed val do writeSetting "import_glyphfx"      "xbox_channel_order"           val
 )
 
 -- Export Rollout

@@ -314,7 +314,8 @@ fn applyShaderModelParams dxMat textureResult =
 		dxSetParam dxMat #AlphaBlendedDecal (bit.get flagsVal 4)
 		dxSetParam dxMat #TrueAtmosphericFog (bit.get flagsVal 5)
 		dxSetParam dxMat #DisableTwoSidedCulling (bit.get flagsVal 6)
-		dxSetParam dxMat #UseXboxChannelOrder (bit.get flagsVal 7)
+		-- The import setting forces it on in the viewport only; the tag field keeps its value
+		dxSetParam dxMat #UseXboxChannelOrder ((bit.get flagsVal 7) or (configManager.getBool "import_glyphfx" "xbox_channel_order" false))
 	)
 
 	-- Exposed only when its UIName is active in shader_model.params.fxh

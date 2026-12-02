@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.2] - 2026-12-02
+
+### Added
+
+- **Actor variants in the Halo Tag Editor:** see, edit and export every field of an imported actor variant.
+- **Xbox Multipurpose Channel Order** (`Settings` > `Import Settings` > `GlyphFX`): imported `shader_model` and `shader_model_extended` show their multipurpose map in Xbox channel order, without changing the tag.
+
+### Changed
+
+- **Actor Variant Importer:** the actor variant gets its own dummy, with its unit and weapon inside it, and it is selected after importing.
+- **Actor variant colors and shader permutation:** its `change colors` and `forced shader permutation` are shown on its unit, as in game, and update when you edit them.
+
 ## [6.2.1] - 2026-12-02
 
 ### Added
