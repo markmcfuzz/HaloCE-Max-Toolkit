@@ -1,0 +1,864 @@
+{
+    "name": "shader_surface",
+    "tag": "ssur",
+    "version": 1,
+    "flags": 8,
+    "parent_tag": "shdr",
+    "block": "shader_surface_block",
+    "blocks": {
+        "shader_surface_block": {
+            "max_count": 1,
+            "struct": "shader_surface_block_struct",
+            "max_count_string": "1",
+            "display_name": "shader_surface"
+        },
+        "reflection_map_block": {
+            "max_count": 4,
+            "struct": "reflection_map_struct",
+            "max_count_string": "4",
+            "display_name": "reflection maps"
+        }
+    },
+    "structs": {
+        "reflection_map_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 36,
+            "fields": [
+                {
+                    "type": "word_flags",
+                    "name": "target map",
+                    "definition": "target map"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "cubemap index"
+                },
+                {
+                    "type": "real_fraction",
+                    "name": "parallel brightness:[0,1]"
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "parallel brightness color"
+                },
+                {
+                    "type": "real_fraction",
+                    "name": "perpendicular brightness:[0,1]"
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "perpendicular brightness color"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "shader_surface_block_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 728,
+            "fields": [
+                {
+                    "type": "struct",
+                    "name": "shader",
+                    "definition": "shader_block_struct"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Shader Surface",
+                    "definition": "Defines a material that can be applied to a surface: a base texture, a blend map to mix different materials, and detail maps that add texture and normal information. Each map can be scaled and offset.",
+                    "section": true
+                },
+                {
+                    "type": "explanation",
+                    "name": "Flags",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "word_flags",
+                    "name": "flags",
+                    "definition": "surface flags"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "explanation",
+                    "name": "Base Map",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "base map",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "base map scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "base map offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Base Blend Map",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "base blend map",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "base blend map scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "base blend map offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Base Normal Map",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "base normal map",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "base normal coefficient"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "base normal map scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "base normal map offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Detail Map 1",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "detail map 1",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "detail 1 function",
+                    "definition": "detail function"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 1 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 1 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Normal Detail 1",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "normal detail 1",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "normal detail 1 coefficient"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 1 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 1 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Detail Map 2",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "detail map 2",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "detail 2 function",
+                    "definition": "detail function"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 2 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 2 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Normal Detail 2",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "normal detail 2",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "normal detail 2 coefficient"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 2 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 2 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Detail Map 3",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "detail map 3",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "detail 3 function",
+                    "definition": "detail function"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 3 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 3 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Normal Detail 3",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "normal detail 3",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "normal detail 3 coefficient"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 3 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 3 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Detail Map 4",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "detail map 4",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "detail 4 function",
+                    "definition": "detail function"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 4 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "detail map 4 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Normal Detail 4",
+                    "definition": "",
+                    "subsection": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "normal detail 4",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "normal detail 4 coefficient"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 4 scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "normal detail 4 offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Color Mask",
+                    "definition": "",
+                    "section": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "color mask",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "word_flags",
+                    "name": "color channels",
+                    "definition": "color channels",
+                    "enabled_by": "color mask"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "short_enum",
+                    "name": "color 1 source",
+                    "definition": "color source",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 0
+                    }
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "color 1",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 0
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "color 2 source",
+                    "definition": "color source",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 1
+                    }
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "color 2",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 1
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "color 3 source",
+                    "definition": "color source",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 2
+                    }
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "color 3",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 2
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "color 4 source",
+                    "definition": "color source",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 3
+                    }
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "color 4",
+                    "enabled_by": "color mask",
+                    "enabled_by_bit": {
+                        "field": "color channels",
+                        "bit": 3
+                    }
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "color mask scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "color mask offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Illumination Map",
+                    "definition": "",
+                    "section": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "illumination map",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "word_flags",
+                    "name": "illumination channels",
+                    "definition": "illumination channels",
+                    "enabled_by": "illumination map"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(short)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_fraction",
+                    "name": "illumination power:[0,1]"
+                },
+                {
+                    "type": "short_enum",
+                    "name": "illumination 1 source",
+                    "definition": "color source",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 0
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "animation 1 function",
+                    "definition": "animation function",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 0
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "animation 1 period:seconds#0 defaults to 1",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 0
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 1 lower bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 0
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 1 upper bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 0
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "illumination 2 source",
+                    "definition": "color source",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 1
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "animation 2 function",
+                    "definition": "animation function",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 1
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "animation 2 period:seconds#0 defaults to 1",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 1
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 2 lower bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 1
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 2 upper bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 1
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "illumination 3 source",
+                    "definition": "color source",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 2
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "animation 3 function",
+                    "definition": "animation function",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 2
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "animation 3 period:seconds#0 defaults to 1",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 2
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 3 lower bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 2
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 3 upper bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 2
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "illumination 4 source",
+                    "definition": "color source",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 3
+                    }
+                },
+                {
+                    "type": "short_enum",
+                    "name": "animation 4 function",
+                    "definition": "animation function",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 3
+                    }
+                },
+                {
+                    "type": "real",
+                    "name": "animation 4 period:seconds#0 defaults to 1",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 3
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 4 lower bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 3
+                    }
+                },
+                {
+                    "type": "real_rgb_color",
+                    "name": "illumination 4 upper bound",
+                    "enabled_by": "illumination map",
+                    "enabled_by_bit": {
+                        "field": "illumination channels",
+                        "bit": 3
+                    }
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "illumination map scale#0 defaults to 1"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "illumination map offset"
+                },
+                {
+                    "type": "explanation",
+                    "name": "Reflection Maps",
+                    "definition": "",
+                    "section": true
+                },
+                {
+                    "type": "tag_reference",
+                    "name": "reflection map",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "bitm"
+                        ]
+                    }
+                },
+                {
+                    "type": "block",
+                    "name": "reflection maps",
+                    "definition": "reflection_map_block"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        }
+    },
+    "enums_flags": {
+        "surface flags": {
+            "options": [
+                "base alpha test",
+                "detail after reflection"
+            ]
+        },
+        "detail function": {
+            "options": [
+                "double/biased multiply",
+                "multiply",
+                "double/biased add"
+            ]
+        },
+        "color source": {
+            "options": [
+                "none",
+                "A",
+                "B",
+                "C",
+                "D"
+            ]
+        },
+        "animation function": {
+            "options": [
+                "one",
+                "zero",
+                "cosine",
+                "cosine (variable period)",
+                "diagonal wave",
+                "diagonal wave (variable period)",
+                "slide",
+                "slide (variable period)",
+                "noise",
+                "jitter",
+                "wander",
+                "spark"
+            ]
+        },
+        "target map": {
+            "options": [
+                "base map",
+                "detail map 1",
+                "detail map 2",
+                "detail map 3",
+                "detail map 4"
+            ]
+        },
+        "color channels": {
+            "options": [
+                "color 1 (R)",
+                "color 2 (G)",
+                "color 3 (B)",
+                "color 4 (A)"
+            ]
+        },
+        "illumination channels": {
+            "options": [
+                "illumination 1 (R)",
+                "illumination 2 (G)",
+                "illumination 3 (B)",
+                "illumination 4 (A)"
+            ]
+        }
+    }
+}
