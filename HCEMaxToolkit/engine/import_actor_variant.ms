@@ -28,6 +28,7 @@ logger.log "=== IMPORTING ACTOR VARIANT TAG ==="
 include "builders\\tag\\actor_variant\\lua_reader.ms"
 include "builders\\tag\\actor_variant\\attach_weapon.ms"
 include "builders\\tag\\actor_variant\\weapon_ik.ms"
+include "builders\\tag\\actor_variant\\variant_point.ms"
 
 -------------------------------------------------------
 -- MAIN IMPORT FUNCTIONS
@@ -93,6 +94,17 @@ fn importActorVariantFile tagPath =
 			setUserProp unitPoint "hceVariantColors" colorsText
 			logger.info "Variant change colors on {} materials" args:#(applyObjectChangeColors unitPoint)
 		)
+
+		-- Replaces the unit's bitmap index when not 0 (shader_permutation.ms reads it from here)
+		if data.shaderPermutation != 0 do
+		(
+			setUserProp unitPoint "hceVariantShaderPermutation" data.shaderPermutation
+			logger.info "Variant forced shader permutation: {}" args:#(applyObjectShaderPermutation unitPoint)
+		)
+
+		-- Every field of the variant, for the tag editor; parent of the unit's and weapon's Points
+		local variantPoint = createActorVariantContainer data tagPath unitPoint weaponPoint
+		logger.info "Actor variant Point '{}' with {} fields" args:#(variantPoint.name, data.keys.count)
 	)
 
 	completeRedraw()
@@ -132,8 +144,8 @@ fn ImportActorVariant =
 	logger.info "Total time: {} seconds" args:#(elapsedTime)
 	logger.log "Actor variant import complete\n\n"
 
-	-- Selecting it opens the tag editor (tag_editor.ms)
-	select unitPoint
+	-- The actor variant's Point (the unit's parent): selecting it opens the tag editor (tag_editor.ms)
+	select unitPoint.parent
 	-- Behaviors tab (core/tag_editor/actor.py). Python opens from here (a macro), never from scene code
 	try ((tagEditorModule()).show_actor unitPoint tagPath)
 	catch (logger.error "Actor panel failed: {}" args:#(getCurrentException()))
