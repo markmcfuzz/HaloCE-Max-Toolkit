@@ -4,7 +4,7 @@ from pymxs import runtime as rt
 
 from .qt import QtCore, QtWidgets, shiboken, GetQMaxMainWindow
 from .panel import TagEditorPanel
-from . import tabs, player, shaders, actor, new_physics
+from . import tabs, player, shaders, actor, new_physics, plate_pixels
 
 DOCK_NAME = "HCETagEditorDock"
 
