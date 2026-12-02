@@ -65,6 +65,8 @@ fn materialChangeColorSlots m =
 (
 	if isProperty m #ChangeColorA then
 		return #(#(#ChangeColorA, 1), #(#ChangeColorB, 2), #(#ChangeColorC, 3), #(#ChangeColorD, 4))
+	if isProperty m #ObjectColorA then
+		return #(#(#ObjectColorA, 1), #(#ObjectColorB, 2), #(#ObjectColorC, 3), #(#ObjectColorD, 4))
 	if isProperty m #ChangeColor and isProperty m #ChangeColorSource then
 		return #(#(#ChangeColor, m.ChangeColorSource))
 	#()
