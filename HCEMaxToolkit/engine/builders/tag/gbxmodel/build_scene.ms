@@ -801,6 +801,13 @@ fn createGBXModelMultiMaterial gbxmodelPath shaders gbxModelName =
 		)
 
 		local subMat = buildShaderViewportMaterial textureResult shaderName useDxMaterials:useDxMaterials
+		-- Bitmap index of this entry (shader_tag_ca.ms)
+		local permutation = getFieldValue shader "permutation"
+		if hasShaderTagFields subMat and classOf permutation == Integer do
+		(
+			subMat.modelPermutation = permutation
+			applyShaderPermutationIndex subMat
+		)
 		multiMat[i] = subMat
 		multiMat.names[i] = shaderName
 	)
