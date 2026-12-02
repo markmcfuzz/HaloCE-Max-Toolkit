@@ -62,7 +62,9 @@ fn dxSetParam dxMat propName value =
 	(
 		if isProperty dxMat propName then
 		(
-			setProperty dxMat propName value
+			-- Every write to an OSL map refreshes it: a value that did not change is skipped
+			if classOf dxMat != OSLMap or (getProperty dxMat propName) != value do
+				setProperty dxMat propName value
 			wasSet = true
 		)
 	)
@@ -200,6 +202,100 @@ fn _dxApplyBaseShaderParams dxMat shaderEntry =
 )
 
 -------------------------------------------------------
+-- Cubemaps (shader_model, shader_model_extended, shader_surface)
+-------------------------------------------------------
+
+-- Bitmap file -> #(has alpha, width, height), false if Max can't open it.
+-- Kept until the file changes, so a tag editor edit does not open it again
+global _bitmapInfoCache = Dictionary #string
+
+fn _bitmapInfo file =
+(
+	local key = file + "|" + (getFileModDate file)
+	if hasDictValue _bitmapInfoCache key then return _bitmapInfoCache[key]
+	local info = false
+	local bm = try (openBitmap file) catch (undefined)
+	if bm != undefined then
+	(
+		info = #(bm.hasAlpha, bm.width, bm.height)
+		close bm
+	)
+	else logger.warn "Could not open bitmap: {}" args:#(file)
+	_bitmapInfoCache[key] = info
+	info
+)
+
+-- Stacked T of a sequence plate, outside data and tags. Its name changes with the plate's date
+fn _cubemapCachePath file =
+(
+	local dir = (getDir #plugcfg) + "\\HCEMaxToolkit\\cubemaps\\"
+	local pathHash = (getHashValue (toLower file) 1) as string
+	local dateHash = (getHashValue (getFileModDate file) 1) as string
+	dir + (getFilenameFile file) + "_" + pathHash + "_" + dateHash + ".tga"
+)
+
+-- RGB of the plate for lua\formats\cubemap_plate.lua. Returns that file, undefined on error
+fn _cubemapWritePlate file =
+(
+	-- Qt reads it in a moment; a format it can't open goes pixel by pixel below
+	local inPath = luaTagInputPath "cubemapPlate"
+	local fast = try ((tagEditorModule()).plate_pixels.write file inPath) catch (false)
+	if fast == true then return inPath
+
+	local bm = try (openBitmap file gamma:1.0) catch (undefined)
+	if bm == undefined then return undefined
+	local f = luaOpenTagInput "cubemapPlate" 1
+	luaWriteInt f bm.width
+	luaWriteInt f bm.height
+	for y = 0 to bm.height - 1 do
+	(
+		for c in (getPixels bm [0, y] bm.width) do
+		(
+			writeByte f ((c.r + 0.5) as integer) #unsigned
+			writeByte f ((c.g + 0.5) as integer) #unsigned
+			writeByte f ((c.b + 0.5) as integer) #unsigned
+		)
+	)
+	fclose f
+	close bm
+	inPath
+)
+
+-- Makes the stacked T and removes the one of an older version of the plate
+fn _cubemapConvertPlate file cubeFile =
+(
+	makeDir (getFilenamePath cubeFile) all:true
+	local inPath = _cubemapWritePlate file
+	if inPath == undefined then return false
+	local converted = luaRun "formats.cubemap_plate" "convert" #(inPath, cubeFile)
+	deleteFile inPath
+	if not (converted and doesFileExist cubeFile) then return false
+	local pathHash = (getHashValue (toLower file) 1) as string
+	local pattern = (getFilenamePath cubeFile) + (getFilenameFile file) + "_" + pathHash + "_*.tga"
+	for old in getFiles pattern where (toLower old) != (toLower cubeFile) do deleteFile old
+	true
+)
+
+-- Plates that failed, so a tag editor edit does not try them again
+global _cubemapFailedPlates = Dictionary #string
+
+-- Reflection bitmap for the shader: a T as it is, a sequence as its stacked T, "" if neither
+fn _cubemapFile file =
+(
+	if file == undefined then return ""
+	local info = _bitmapInfo file
+	if info == false then return ""
+	if info[2] * 3 == info[3] * 4 and (mod info[2] 4) == 0 then return file
+	local cubeFile = _cubemapCachePath file
+	if doesFileExist cubeFile then return cubeFile
+	if hasDictValue _cubemapFailedPlates cubeFile then return ""
+	if _cubemapConvertPlate file cubeFile then return cubeFile
+	_cubemapFailedPlates[cubeFile] = true
+	logger.warn "Reflection map is not a T or a cubemap sequence: {}" args:#(file)
+	""
+)
+
+-------------------------------------------------------
 -- shader_model -> shader_model.fx
 -------------------------------------------------------
 -- Sets every parameter from the tag data, also on a material built before (tag editor edits)
@@ -291,6 +387,12 @@ fn applyShaderModelParams dxMat textureResult =
 	local multiBmp  = dxTextureForKey dxMat textureResult "multipurposeMap"
 	local detailBmp = dxTextureForKey dxMat textureResult "detailMap"
 	local cubeBmp   = dxTextureForKey dxMat textureResult "reflectionCubeMap"
+	-- OSL: a cubemap sequence as its stacked T; ReflectionCubeIndex picks one (shader_tag_ca.ms)
+	if classOf dxMat == OSLMap and cubeBmp != undefined do
+	(
+		cubeBmp = _cubemapFile cubeBmp
+		if cubeBmp == "" do cubeBmp = undefined
+	)
 
 	if baseBmp != undefined then dxSetParam dxMat #BaseMapTexture baseBmp
 	dxSetParam dxMat #EnableBaseMap (baseBmp != undefined)
@@ -987,6 +1089,111 @@ fn applyShaderEnvironmentParams dxMat textureResult =
 )
 
 -------------------------------------------------------
+-- shader_surface -> internal\shader_surface.osl
+-------------------------------------------------------
+
+-- OSL can't ask Nitrous if a bitmap has alpha. No file, or one Max can't open, counts as yes
+fn _surfaceHasAlpha file =
+(
+	if file == undefined then return true
+	local info = _bitmapInfo file
+	info == false or info[1]
+)
+
+-- Texture ("" when the tag has none: the shader skips it), scale and offset of one map
+fn _surfaceSetMap dxMat textureResult param mapKey =
+(
+	local file = textureResult.mapFiles[mapKey]
+	dxSetParam dxMat ((param + "Texture") as name) (if file == undefined then "" else file)
+	local scaleXY = getFieldValue textureResult.mainEntry (mapKey + "Scale")
+	local offsetXY = getFieldValue textureResult.mainEntry (mapKey + "Offset")
+	if classOf scaleXY == Point2 do
+	(
+		dxSetParam dxMat ((param + "ScaleX") as name) scaleXY.x
+		dxSetParam dxMat ((param + "ScaleY") as name) scaleXY.y
+	)
+	if classOf offsetXY == Point2 do
+	(
+		dxSetParam dxMat ((param + "OffsetX") as name) offsetXY.x
+		dxSetParam dxMat ((param + "OffsetY") as name) offsetXY.y
+	)
+)
+
+-- One element of the "reflection maps" block; undefined switches that reflection off
+fn _surfaceSetReflection dxMat r entry =
+(
+	local pre = "Reflection" + (r as string)
+	dxSetParam dxMat (("Enable" + pre) as name) (entry != undefined)
+	if entry == undefined then return false
+	-- Target flags: base map, detail 1-4 (none set = whole surface)
+	local targetBits = getFieldValue entry "targetMap"
+	if classOf targetBits != Integer do targetBits = 0
+	local targets = #("BaseMap", "Detail1", "Detail2", "Detail3", "Detail4")
+	for b = 1 to 5 do
+		dxSetParam dxMat ((pre + "Target" + targets[b]) as name) (bit.get targetBits b)
+	dxSetParam dxMat ((pre + "Index") as name) (getFieldValue entry "cubemapIndex")
+	dxSetParam dxMat ((pre + "ParallelBrightness") as name) (getFieldValue entry "parallelBrightness")
+	dxSetParam dxMat ((pre + "ParallelColor") as name) (tagColorToMaxColor (getFieldValue entry "parallelBrightnessColor"))
+	dxSetParam dxMat ((pre + "PerpendicularBrightness") as name) (getFieldValue entry "perpendicularBrightness")
+	dxSetParam dxMat ((pre + "PerpendicularColor") as name) (tagColorToMaxColor (getFieldValue entry "perpendicularBrightnessColor"))
+	true
+)
+
+fn applyShaderSurfaceParams dxMat textureResult =
+(
+	local mainEntry = textureResult.mainEntry
+	local files = textureResult.mapFiles
+	_dxApplyBaseShaderParams dxMat textureResult.shaderEntry
+
+	local flagsVal = getFieldValue mainEntry "flags"
+	if classOf flagsVal == Integer then
+	(
+		dxSetParam dxMat #BaseAlphaTest (bit.get flagsVal 1)
+		dxSetParam dxMat #DetailAfterReflection (bit.get flagsVal 2)
+	)
+
+	_surfaceSetMap dxMat textureResult "BaseMap" "baseMap"
+	_surfaceSetMap dxMat textureResult "BaseBlendMap" "baseBlendMap"
+	_surfaceSetMap dxMat textureResult "BaseNormalMap" "baseNormalMap"
+	_surfaceSetMap dxMat textureResult "ColorMask" "colorMask"
+	_surfaceSetMap dxMat textureResult "IlluminationMap" "illuminationMap"
+	dxSetParam dxMat #BaseMapHasAlpha (_surfaceHasAlpha files["baseMap"])
+	dxSetParam dxMat #BaseBlendMapHasAlpha (_surfaceHasAlpha files["baseBlendMap"])
+	dxSetParam dxMat #BaseNormalCoefficient (getFieldValue mainEntry "baseNormalCoefficient")
+	dxSetParam dxMat #IlluminationPower (getFieldValue mainEntry "illuminationPower")
+
+	local colorBits = getFieldValue mainEntry "colorChannels"
+	local illumBits = getFieldValue mainEntry "illuminationChannels"
+	for n = 1 to 4 do
+	(
+		local d = n as string
+		_surfaceSetMap dxMat textureResult ("Detail" + d + "Map") ("detailMap" + d)
+		_surfaceSetMap dxMat textureResult ("NormalDetail" + d + "Map") ("normalDetail" + d)
+		dxSetParam dxMat (("Detail" + d + "MapHasAlpha") as name) (_surfaceHasAlpha files["detailMap" + d])
+		dxSetParam dxMat (("Detail" + d + "Function") as name) (getFieldValue mainEntry ("detail" + d + "Function"))
+		dxSetParam dxMat (("NormalDetail" + d + "Coefficient") as name) (getFieldValue mainEntry ("normalDetail" + d + "Coefficient"))
+
+		dxSetParam dxMat (("ColorChannel" + d) as name) (bit.get colorBits n)
+		dxSetParam dxMat (("Color" + d + "Source") as name) (getFieldValue mainEntry ("color" + d + "Source"))
+		dxSetParam dxMat (("Color" + d) as name) (tagColorToMaxColor (getFieldValue mainEntry ("color" + d)))
+
+		dxSetParam dxMat (("IlluminationChannel" + d) as name) (bit.get illumBits n)
+		dxSetParam dxMat (("Illumination" + d + "Source") as name) (getFieldValue mainEntry ("illumination" + d + "Source"))
+		dxSetParam dxMat (("Animation" + d + "Function") as name) (getFieldValue mainEntry ("animation" + d + "Function"))
+		dxSetParam dxMat (("Animation" + d + "Period") as name) (getFieldValue mainEntry ("animation" + d + "Period"))
+		dxSetParam dxMat (("Illumination" + d + "LowerBound") as name) (tagColorToMaxColor (getFieldValue mainEntry ("illumination" + d + "LowerBound")))
+		dxSetParam dxMat (("Illumination" + d + "UpperBound") as name) (tagColorToMaxColor (getFieldValue mainEntry ("illumination" + d + "UpperBound")))
+	)
+
+	dxSetParam dxMat #ReflectionMapTexture (_cubemapFile files["reflectionMap"])
+	local reflections = getFieldValue mainEntry "reflectionMaps"
+	if classOf reflections != Array do reflections = #()
+	for r = 1 to 4 do
+		_surfaceSetReflection dxMat r (if r <= reflections.count then reflections[r] else undefined)
+	ok
+)
+
+-------------------------------------------------------
 -- Dispatcher
 -------------------------------------------------------
 
@@ -1005,6 +1212,7 @@ fn _dxEffectOf shaderType = case shaderType of
 	"shader_transparent_plasma": #("shader_transparent_plasma.fx", #PrimaryNoiseMapTexture)
 	"shader_transparent_glass": #("shader_transparent_glass.fx", #DiffuseMapTexture)
 	"shader_environment": #("shader_environment.osl", #BaseMapTexture)
+	"shader_surface": #("internal\\shader_surface.osl", #BaseMapTexture)
 	default: undefined
 )
 
@@ -1025,6 +1233,7 @@ fn applyShaderParams mat textureResult =
 		"shader_transparent_plasma": applyShaderPlasmaParams dxMat textureResult
 		"shader_transparent_glass": applyShaderGlassParams dxMat textureResult
 		"shader_environment": applyShaderEnvironmentParams dxMat textureResult
+		"shader_surface": applyShaderSurfaceParams dxMat textureResult
 		default: return false
 	)
 	true
@@ -1058,7 +1267,8 @@ fn buildDxMaterialForShader textureResult =
 	if effect == undefined then return undefined
 
 	local isOsl = getFilenameType effect[1] == ".osl"
-	local fxFile = (if isOsl then _glyphFxOslDir else _glyphFxDir) + effect[1]
+	-- A path in the effect name is inside fx\ (internal\, closed source)
+	local fxFile = (if isOsl and getFilenamePath effect[1] == "" then _glyphFxOslDir else _glyphFxDir) + effect[1]
 	if not doesFileExist fxFile then
 	(
 		logger.warn "GlyphFX effect not found: {}" args:#(fxFile)
@@ -1126,7 +1336,13 @@ fn _oslParam o p dflt = if isProperty o p then getProperty o p else dflt
 fn _oslOpacityCheck o =
 (
 	local check = undefined
-	if isProperty o #AlphaTested then
+	if isProperty o #BaseAlphaTest then
+	(
+		-- shader_surface cuts alpha below 0.5 (under 128 of 255)
+		if (_oslParam o #BaseAlphaTest 0) == 1 and (_oslParam o #BaseMapHasAlpha 1) == 1 do
+			check = #(_oslParam o #BaseMapTexture "", 128, true)
+	)
+	else if isProperty o #AlphaTested then
 	(
 		-- shader_environment: the whole bump map (it is not mapped like the faces' base UV)
 		if (_oslParam o #AlphaTested 0) == 1 and (_oslParam o #EnableBumpMap 1) == 1 do
