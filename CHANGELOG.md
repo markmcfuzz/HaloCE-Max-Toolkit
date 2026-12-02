@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.0] - 2026-12-02
+
+### Added
+
+- **`shader_surface`:** a new shader type with base, blend and normal maps, four detail pairs, color mask, illumination and up to four reflections.
+  - Edit all its fields in the **Shaders** tab, with live viewport preview, and export it as a tag.
+  - Models that use `shader_surface` tags import with their material.
+  - Its fields are grouped into titled sections, and a field that needs a bitmap stays disabled until it has one.
+- **Cubemap sequences:** reflection bitmaps with several cubemaps are shown in the viewport.
+
+### Fixed
+
+- **Shaders tab:** editing a field updates the viewport faster.
+
 ## [6.1.1] - 2026-11-22
 
 ### Added
