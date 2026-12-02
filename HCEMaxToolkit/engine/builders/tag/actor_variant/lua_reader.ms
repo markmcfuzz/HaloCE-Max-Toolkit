@@ -13,15 +13,17 @@
 -- Reads an actor_variant tag through lua\importers\actor_variant.lua.
 
 -- Refs are tags-relative paths with extension ("" = none). weaponAnimated: the unit's "stand"
--- seat has animations for the weapon. colors: lower bounds as "r,g,b" (0-1), at most four
-struct ActorVariantTagData (unitRef, weaponRef, actorRef, weaponLabel, seatLabel, handMarker, gripMarker, weaponAnimated, colors)
+-- seat has animations for the weapon. colors: lower bounds as "r,g,b" (0-1), at most four.
+-- shaderPermutation: forced bitmap index of the unit's shaders (0 = the unit's own).
+-- keys/values: every field as text (the actor variant's Point)
+struct ActorVariantTagData (unitRef, weaponRef, actorRef, weaponLabel, seatLabel, handMarker, gripMarker, weaponAnimated, colors, shaderPermutation, keys, values)
 
 -- tagsRoot: tags folder ending in "\". Returns an ActorVariantTagData, or undefined on error
 fn readActorVariantWithLua tagPath tagsRoot =
 (
 	-- Without the last "\": it would escape the closing quote of the argument
 	local tagsFolder = trimRight tagsRoot "\\/"
-	local f = luaExportTag "actor_variant" 1 tagPath options:#(tagsFolder)
+	local f = luaExportTag "actor_variant" 3 tagPath options:#(tagsFolder)
 	if f == undefined then return undefined
 
 	local data = ActorVariantTagData()
@@ -40,6 +42,14 @@ fn readActorVariantWithLua tagPath tagsRoot =
 		-- Upper bound: the game picks a random color between both, we show the lower
 		luaReadPoint3 f
 		append data.colors ((lower.x as string) + "," + (lower.y as string) + "," + (lower.z as string))
+	)
+	data.shaderPermutation = luaReadInt f
+	data.keys = #()
+	data.values = #()
+	for i = 1 to (luaReadInt f) do
+	(
+		append data.keys (readString f)
+		append data.values (readString f)
 	)
 	luaCloseExport f "actor_variant"
 	data
