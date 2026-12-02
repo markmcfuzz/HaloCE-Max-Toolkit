@@ -10,8 +10,8 @@
 --	license is available at http://www.gnu.org/licenses/gpl.txt.
 ------------------------------------------------------------------------------
 
--- GlyphFX Animation Preview: AnimationTime follows the scene time, and the viewport redraws
--- these materials on every frame (by itself it only does it with the Slate editor open).
+-- GlyphFX Animation Preview: AnimationTime follows the scene time, set on every frame only on the
+-- materials that animate (each one updated costs ~5 ms per frame, even a static one).
 -- Loaded at startup (shared\init.ms), after change_colors.ms (collectSubMaterials, glyphFxParamHolder).
 
 -- A reload replaces the function: take the old one out first
@@ -48,14 +48,36 @@ fn shaderAnimationLoopOn =
 	found
 )
 
+-- Animation function params of each effect file ("*Animation*Function*"), read once per file
+global shaderAnimationFunctionProps = Dictionary #string
+
+fn shaderFunctionProps h =
+(
+	local key = (classOf h as string) + "|" + ((glyphFxEffectFile h) as string)
+	if not (hasDictValue shaderAnimationFunctionProps key) do
+		shaderAnimationFunctionProps[key] = for p in getPropNames h where matchPattern (p as string) pattern:"*Animation*Function*" collect p
+	shaderAnimationFunctionProps[key]
+)
+
+-- True when the shader moves with time: plasma and water always, the rest when a function
+-- is not One (0) or Zero (1)
+fn shaderAnimationMoves h =
+(
+	if isProperty h #PrimaryAnimationDirectionI or isProperty h #EnableRippleMaps then return true
+	local moves = false
+	for p in shaderFunctionProps h while not moves do moves = ((getProperty h p) as integer) >= 2
+	moves
+)
+
+-- Scene time in seconds, as AnimationTime takes it
+fn shaderSceneSeconds = currentTime.frame / frameRate
+
 -- On import (DirectX material or OSL map): AnimationTime = scene time in seconds, preview on,
 -- Loop to Timeline as the scene has it. False for effects without it
 fn connectShaderAnimation h =
 (
 	if not (isProperty h #AnimationTime) then return false
-	local c = Float_Expression()
-	c.setExpression "S"
-	h.AnimationTime.controller = c
+	with animate off h.AnimationTime = shaderSceneSeconds()
 	setShaderPreview h true
 	if isProperty h #AnimationLoopLength and shaderAnimationLoopOn() then h.AnimationLoopLength = shaderTimelineSeconds()
 	appendIfUnique shaderAnimationMaterials h
@@ -68,6 +90,10 @@ fn findShaderAnimationMaterials =
 	local materials = #()
 	for m in sceneMaterials do collectSubMaterials m materials
 	shaderAnimationMaterials = shaderPreviewHolders materials
+	-- Older scenes: the "S" expression updated every material on every frame; a keyless one doesn't
+	with undo off
+		for h in shaderAnimationMaterials where isProperty h #AnimationTime and classOf h.AnimationTime.controller == Float_Expression do
+			h.AnimationTime.controller = Bezier_Float()
 	shaderAnimationMaterials.count
 )
 
@@ -104,6 +130,8 @@ fn tagEditorSetPreview obj param value =
 		for m in mats where isProperty m prop do
 		(
 			if prop == #AnimationPreview then setShaderPreview m value else setProperty m prop value
+			-- Turned on: the time it missed while off
+			if prop == #AnimationPreview and value == true and isProperty m #AnimationTime do with animate off m.AnimationTime = shaderSceneSeconds()
 			notifyDependents m
 			count += 1
 		)
@@ -259,23 +287,28 @@ fn fitTimelineToShaderAnimation maxFrames:600 maxError:0.05 =
 	#(best, count, bestError)
 )
 
--- Time callback: only the ones with the preview on (isProperty: an older effect may be reloaded)
+-- Time callback: only the ones with the preview on that move (isProperty: an older effect may be reloaded)
 fn shaderAnimationTimeChanged =
 (
 	local seconds = undefined
-	for m in shaderAnimationMaterials where isProperty m #AnimationPreview and shaderPreviewIsOn m do
-	(
-		-- Loop to Timeline follows a timeline that changed (e.g. an animation imported)
-		if isProperty m #AnimationLoopLength and m.AnimationLoopLength > 0 then
+	local now = shaderSceneSeconds()
+	with undo off with animate off
+		for m in shaderAnimationMaterials where isProperty m #AnimationTime and isProperty m #AnimationPreview and shaderPreviewIsOn m and shaderAnimationMoves m do
 		(
-			if seconds == undefined then seconds = shaderTimelineSeconds()
-			if abs (m.AnimationLoopLength - seconds) > 0.0001 then with undo off m.AnimationLoopLength = seconds
+			-- Loop to Timeline follows a timeline that changed (e.g. an animation imported)
+			if isProperty m #AnimationLoopLength and m.AnimationLoopLength > 0 then
+			(
+				if seconds == undefined then seconds = shaderTimelineSeconds()
+				if abs (m.AnimationLoopLength - seconds) > 0.0001 then m.AnimationLoopLength = seconds
+			)
+			m.AnimationTime = now
+			notifyDependents m
 		)
-		notifyDependents m
-	)
 )
 
 registerTimeCallback shaderAnimationTimeChanged
+-- A reload of this file also updates the scene that is open
+findShaderAnimationMaterials()
 callbacks.removeScripts id:#hceShaderAnimation
 for e in #(#filePostOpen, #filePostMerge, #systemPostReset, #systemPostNew) do
 	callbacks.addScript e "findShaderAnimationMaterials()" id:#hceShaderAnimation
