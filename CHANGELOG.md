@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Model Animations Extractor:** replaced by **Extract All**.
 
+### Fixed
+
+- **GBXModel import:** textures no longer appear shifted vertically on some models.
+
 ## [6.1.0] - 2026-11-21
 
 ### Added
