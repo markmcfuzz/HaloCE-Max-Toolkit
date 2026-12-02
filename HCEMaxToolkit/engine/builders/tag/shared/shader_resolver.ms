@@ -36,6 +36,7 @@ fn shaderTagClassToString tagClass =
 		1937203572: "shader_transparent_water"             -- 'swat'
 		1936747617: "shader_transparent_plasma"            -- 'spla'
 		1936027254: "shader_environment"                   -- 'senv'
+		1936946546: "shader_surface"                       -- 'ssur'
 		default: "shader_model"
 	)
 )
@@ -55,6 +56,7 @@ fn shaderTagClassStrToString classStr =
 		"swat": "shader_transparent_water"
 		"spla": "shader_transparent_plasma"
 		"senv": "shader_environment"
+		"ssur": "shader_surface"
 		default: undefined
 	)
 )
@@ -110,6 +112,7 @@ fn buildShaderFilePath tagFilePath shaderRelativePath shaderType:undefined =
 		"shader_transparent_water":            ".shader_transparent_water"
 		"shader_transparent_plasma":           ".shader_transparent_plasma"
 		"shader_environment":                  ".shader_environment"
+		"shader_surface":                      ".shader_surface"
 		default:                               ".shader_model"
 	)
 	return tagsRoot + shaderRelativePath + ext
@@ -341,6 +344,17 @@ fn collectShaderMapRefs shaderType mainEntry =
 			_addShaderMapRef coll "bumpMap" (getFieldValue mainEntry "bumpMap")
 			_addShaderMapRef coll "map" (getFieldValue mainEntry "map")
 			_addShaderMapRef coll "reflectionCubeMap" (getFieldValue mainEntry "reflectionCubeMap")
+		)
+		"shader_surface":
+		(
+			coll.primaryKey = _addShaderMapRef coll "baseMap" (getFieldValue mainEntry "baseMap")
+			local mapKeys = #("baseBlendMap", "baseNormalMap", "colorMask", "illuminationMap", "reflectionMap")
+			for n = 1 to 4 do
+			(
+				append mapKeys ("detailMap" + (n as string))
+				append mapKeys ("normalDetail" + (n as string))
+			)
+			for key in mapKeys do _addShaderMapRef coll key (getFieldValue mainEntry key)
 		)
 		default:
 		(
