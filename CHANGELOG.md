@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Actor Variant Importer:** the actor variant gets its own dummy, with its unit and weapon inside it, and it is selected after importing.
 - **Actor variant colors and shader permutation:** its `change colors` and `forced shader permutation` are shown on its unit, as in game, and update when you edit them.
 
+### Fixed
+
+- **Slow animation playback:** imported models play their animations much faster in the viewport. Shaders without animation no longer slow down every frame.
+
 ## [6.2.1] - 2026-12-02
 
 ### Added
