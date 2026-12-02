@@ -127,6 +127,12 @@ fn tagContentNodes obj =
 	local nodes = for n in obj.memberNodes where isValidNode n collect n
 	join nodes (objectPhysicsParts obj)
 	join nodes (boundingRadiusHelpers obj)
+	-- An actor variant's unit and weapon: their Points and what they contain
+	for c in obj.children where isObjectTagContainer c and not (isPhysicsTagContainer c) do
+	(
+		append nodes c
+		join nodes (tagContentNodes c)
+	)
 	nodes
 )
 
@@ -391,6 +397,8 @@ fn tagEditorCloseAll =
 fileIn (rootEngine + "builders\\tag\\object\\export_tag.ms")
 -- Change colors shown on the model's materials (applyObjectChangeColors)
 fileIn (rootEngine + "builders\\tag\\object\\change_colors.ms")
+-- Bitmap index of the model's shaders (applyObjectShaderPermutation)
+fileIn (rootEngine + "builders\\tag\\object\\shader_permutation.ms")
 -- Bounding radius helper (createBoundingRadiusHelper, applyObjectBoundingRadius, tagEditorAddBoundingRadius)
 fileIn (rootEngine + "builders\\tag\\object\\bounding_radius.ms")
 -- Animation Player (animPlayerOpen, animPlayerApply, animPlayerStop)
