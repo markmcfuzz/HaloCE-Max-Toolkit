@@ -141,6 +141,42 @@ class Block(QtWidgets.QGroupBox):
                 self.picker.setItemText(i, self._label(i))
 
 
+def subheading_label(text):
+    """Bold title of a group of fields inside a section (a style sheet would lose Max's theme color)."""
+    label = QtWidgets.QLabel(text)
+    font = label.font()
+    font.setBold(True)
+    label.setFont(font)
+    label.setContentsMargins(0, 8, 0, 2)
+    return label
+
+
+class EnabledByRef(QtCore.QObject):
+    """Keeps a field's widgets usable only while the tag reference at ref_key has a path
+    and, when given, the bit of the flags at flag_key is on."""
+
+    def __init__(self, panel, ref_key, widgets, flag_key=None, bit=0):
+        super().__init__(widgets[0])
+        self.panel = panel
+        self.ref_key = ref_key
+        self.flag_key = flag_key
+        self.bit = bit
+        self.widgets = widgets
+        panel.value_changed.connect(self._value_changed)
+        self._apply()
+
+    def _apply(self):
+        enabled = bool(ref_path(self.panel.value(self.ref_key)).strip())
+        if self.flag_key:
+            enabled = enabled and bool(to_int(self.panel.value(self.flag_key)) >> self.bit & 1)
+        for widget in self.widgets:
+            widget.setEnabled(enabled)
+
+    def _value_changed(self, key):
+        if key in (self.ref_key, self.flag_key):
+            self._apply()
+
+
 class TagEditorPanel(QtWidgets.QWidget):
     value_changed = QtCore.Signal(str)
 
@@ -238,6 +274,8 @@ class TagEditorPanel(QtWidgets.QWidget):
                 rt.applyObjectChangeColors(self.node)  # the model's materials show them
             elif key.endswith(("object.bounding radius", "object.bounding offset")):
                 rt.applyObjectBoundingRadius(self.node)  # the Influence helper
+            elif key.endswith("forced shader permutation index"):
+                rt.applyObjectShaderPermutation(self.node)  # the bitmap index of its shaders
 
     def set_fields(self, fields):
         """Stores several fields of the Point as one undo step and shows them."""
@@ -428,6 +466,7 @@ class TagEditorPanel(QtWidgets.QWidget):
         # Also after undo / redo and block changes
         rt.applyObjectChangeColors(node)
         rt.applyObjectBoundingRadius(node)
+        rt.applyObjectShaderPermutation(node)
         self.back_button.setVisible(False)
         self.title.setText(name)
         self.info.setText(tag_file or "New tag, not exported yet")
@@ -499,14 +538,21 @@ class TagEditorPanel(QtWidgets.QWidget):
             form.addRow(role_label, mass_point_roles.RoleCombo(self, prefix))
         for field in fields:
             key = prefix + field["key"]
+            if field.get("subheading"):
+                form.addRow(subheading_label(field["subheading"]))
             if field["kind"] == "block":
                 form.addRow(Block(self, field, key))
             elif field["kind"] == "flags":
                 # Name on its own row, checkboxes below it
-                form.addRow(field_label(field))
-                box = field_editor(self, field, key)
-                box.setContentsMargins(12, 0, 0, 0)
-                form.addRow(box)
+                label, editor = field_label(field), field_editor(self, field, key)
+                form.addRow(label)
+                editor.setContentsMargins(12, 0, 0, 0)
+                form.addRow(editor)
             else:
-                form.addRow(field_label(field), field_editor(self, field, key))
+                label, editor = field_label(field), field_editor(self, field, key)
+                form.addRow(label, editor)
+            if field.get("enabledBy"):
+                flag = field.get("enabledBit") or {}
+                flag_key = prefix + flag["key"] if flag else None
+                EnabledByRef(self, prefix + field["enabledBy"], [label, editor], flag_key, flag.get("bit", 0))
         return widget
