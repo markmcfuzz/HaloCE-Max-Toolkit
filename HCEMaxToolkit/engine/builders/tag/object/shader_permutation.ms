@@ -13,20 +13,27 @@
 -- Bitmap index of an object's shaders, as the game (actors.c, objects.c): the actor variant's
 -- when not 0, else the object's when not 0, else each gbxmodel shader's own (shader_tag_ca.ms).
 
--- Stores the forced index on the materials of the Point's imported nodes and shows it on their
--- cubemaps. Returns it
-fn applyObjectShaderPermutation obj =
+-- The forced index field of a tag Point: "unit.object.forced shader permutation index" on an
+-- object, "forced shader permutation" on an actor variant (not one inside a block). 0 if none
+fn _forcedPermutationField obj =
 (
-	if not (isObjectTagContainer obj) then return 0
-	-- The object's field ("unit.object.forced shader permutation index"), not one inside a block
 	local forced = 0
 	local keys = obj.fieldKeys
-	for i = 1 to keys.count where matchPattern keys[i] pattern:"*forced shader permutation index" and findString keys[i] "[" == undefined do
+	for i = 1 to keys.count where matchPattern keys[i] pattern:"*forced shader permutation*" and findString keys[i] "[" == undefined do
 		forced = obj.fieldValues[i] as integer
-	-- An actor variant replaces it when not 0 (import_actor_variant.ms)
-	local variant = getUserProp obj "hceVariantShaderPermutation"
-	if variant != undefined and (variant as integer) != 0 do forced = variant as integer
-	if forced == undefined do forced = 0
+	if forced == undefined then 0 else forced
+)
+
+fn _applyShaderPermutationToObject obj =
+(
+	local forced = _forcedPermutationField obj
+	-- An actor variant replaces it when not 0 (actors.c)
+	local variant = actorVariantPointOf obj
+	if variant != undefined do
+	(
+		local variantForced = _forcedPermutationField variant
+		if variantForced != 0 do forced = variantForced
+	)
 
 	local materials = #()
 	for n in obj.memberNodes where isValidNode n and n.material != undefined do collectSubMaterials n.material materials
@@ -41,6 +48,16 @@ fn applyObjectShaderPermutation obj =
 	)
 	if changed do redrawViews()
 	forced
+)
+
+-- Stores the forced index on the materials of the Point's imported nodes (an actor variant's: of
+-- its unit and weapon) and shows it on their cubemaps. Returns it
+fn applyObjectShaderPermutation obj =
+(
+	if not (isObjectTagContainer obj) then return 0
+	if obj.tagGroup != "actor_variant" then return _applyShaderPermutationToObject obj
+	for c in obj.children where isObjectTagContainer c do _applyShaderPermutationToObject c
+	_forcedPermutationField obj
 )
 
 scriptName = getFilenameFile (getThisScriptFilename()) + getFilenameType (getThisScriptFilename())

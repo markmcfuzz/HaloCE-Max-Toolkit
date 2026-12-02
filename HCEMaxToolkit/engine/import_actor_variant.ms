@@ -86,25 +86,13 @@ fn importActorVariantFile tagPath =
 			else logger.info "Weapon on '{}' (hand marker '{}', grip marker '{}')" args:#(handNode.name, data.handMarker, data.gripMarker)
 		)
 
-		-- The variant's colors replace the unit's (change_colors.ms reads them from here)
-		if data.colors.count > 0 do
-		(
-			local colorsText = ""
-			for i = 1 to data.colors.count do colorsText += (if i > 1 then ";" else "") + data.colors[i]
-			setUserProp unitPoint "hceVariantColors" colorsText
-			logger.info "Variant change colors on {} materials" args:#(applyObjectChangeColors unitPoint)
-		)
-
-		-- Replaces the unit's bitmap index when not 0 (shader_permutation.ms reads it from here)
-		if data.shaderPermutation != 0 do
-		(
-			setUserProp unitPoint "hceVariantShaderPermutation" data.shaderPermutation
-			logger.info "Variant forced shader permutation: {}" args:#(applyObjectShaderPermutation unitPoint)
-		)
-
 		-- Every field of the variant, for the tag editor; parent of the unit's and weapon's Points
 		local variantPoint = createActorVariantContainer data tagPath unitPoint weaponPoint
 		logger.info "Actor variant Point '{}' with {} fields" args:#(variantPoint.name, data.keys.count)
+
+		-- Its change colors and forced shader permutation replace the unit's
+		logger.info "Variant change colors on {} materials" args:#(applyObjectChangeColors variantPoint)
+		logger.info "Variant forced shader permutation: {}" args:#(applyObjectShaderPermutation variantPoint)
 	)
 
 	completeRedraw()

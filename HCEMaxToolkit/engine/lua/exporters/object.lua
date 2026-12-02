@@ -1,5 +1,5 @@
--- 3ds Max -> object tag (biped, vehicle, weapon, scenery, device_machine): the Point's fields,
--- written by builders\tag\object\export_tag.ms, back to tables for tags\tag_writer.lua.
+-- 3ds Max -> object tag (biped, vehicle, weapon, scenery, device_machine, actor_variant): the
+-- Point's fields, written by builders\tag\object\export_tag.ms, back to tables for tags\tag_writer.lua.
 -- Each tag reference gets the group of the file it points to.
 local tagDefs = require "tags.tag_defs"
 local tagFields = require "importers.shared.tag_fields"
@@ -8,7 +8,8 @@ local readAs = tagDefs.readAs
 
 local object = {
     -- physics: the same fields as text, without tag references
-    groups = {biped = true, vehicle = true, weapon = true, scenery = true, device_machine = true, physics = true},
+    groups = {biped = true, vehicle = true, weapon = true, scenery = true, device_machine = true, physics = true,
+              actor_variant = true},
     version = 1
 }
 

@@ -274,7 +274,7 @@ class TagEditorPanel(QtWidgets.QWidget):
                 rt.applyObjectChangeColors(self.node)  # the model's materials show them
             elif key.endswith(("object.bounding radius", "object.bounding offset")):
                 rt.applyObjectBoundingRadius(self.node)  # the Influence helper
-            elif key.endswith("forced shader permutation index"):
+            elif key.endswith(("forced shader permutation index", "forced shader permutation")):
                 rt.applyObjectShaderPermutation(self.node)  # the bitmap index of its shaders
 
     def set_fields(self, fields):

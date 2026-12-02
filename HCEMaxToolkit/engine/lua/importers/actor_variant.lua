@@ -1,12 +1,12 @@
--- actor_variant -> 3ds Max: its unit, weapon and actor paths, the markers that hold the weapon,
--- its change colors and every field as text. Read in Max by builders\tag\actor_variant\lua_reader.ms.
+-- actor_variant -> 3ds Max: its unit, weapon and actor paths, the markers that hold the weapon
+-- and every field as text. Read in Max by builders\tag\actor_variant\lua_reader.ms.
 local tagReader = require "tags.tag_reader"
 local tagDefs = require "tags.tag_defs"
 local tagFields = require "importers.shared.tag_fields"
 
 local readAs = tagDefs.readAs
 
-local actorVariant = {group = "actor_variant", version = 3}
+local actorVariant = {group = "actor_variant", version = 4}
 
 local function warn(text)
     io.stdout:write("warning: ", text, "\n")
@@ -120,18 +120,8 @@ function actorVariant.write(root, output, options, tagData, defs)
     output:string(gripMarker)
     output:int(found and 1 or 0)
 
-    -- The game only uses the first four
-    local colors = root["change colors"]
-    local count = math.min(#colors, 4)
-    output:int(count)
-    for i = 1, count do
-        output:floats(colors[i]["color lower bound"], 3)
-        output:floats(colors[i]["color upper bound"], 3)
-    end
-    -- Bitmap index of the unit's shaders when not 0 (actors.c)
-    output:int(root["forced shader permutation"] or 0)
-
-    -- Every field as text, for the actor variant's Point (the tag editor)
+    -- Every field as text, for the actor variant's Point (the tag editor). Its change colors and
+    -- forced shader permutation are read from there (change_colors.ms, shader_permutation.ms)
     local fields = tagFields.flatten(defs, tagData.rootStruct, root, "", {})
     output:int(#fields)
     for _, field in ipairs(fields) do

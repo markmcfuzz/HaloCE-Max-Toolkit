@@ -80,15 +80,27 @@ fn collectSubMaterials mat out =
 	out
 )
 
--- Updates the materials of the Point's imported nodes; none (0) or a missing change color is
--- white. Returns how many materials changed
-fn applyObjectChangeColors obj =
+-- Fields of a tag Point: key -> text
+fn objectFieldDict obj =
 (
-	if not (isObjectTagContainer obj) then return 0
 	local fields = Dictionary #string
 	local keys = obj.fieldKeys
 	local values = obj.fieldValues
 	for i = 1 to keys.count do fields[keys[i]] = values[i]
+	fields
+)
+
+-- The actor variant Point above a unit's Point (variant_point.ms); undefined for its weapon
+-- or an object without one
+fn actorVariantPointOf obj =
+(
+	local p = obj.parent
+	if obj.tagGroup == "weapon" or not (isObjectTagContainer p) or p.tagGroup != "actor_variant" then undefined else p
+)
+
+fn _applyChangeColorsToObject obj =
+(
+	local fields = objectFieldDict obj
 
 	-- The object's block ("unit.object.change colors"), not one inside another block
 	local blockKey = undefined
@@ -98,12 +110,13 @@ fn applyObjectChangeColors obj =
 	-- A to D; white when the object has fewer
 	local colors = #()
 	for i = 1 to 4 do append colors (if i <= count then objectChangeColor fields blockKey (i - 1) else white)
-	-- An actor variant replaces the first ones ("r,g,b;r,g,b", import_actor_variant.ms)
-	local variantColors = getUserProp obj "hceVariantColors"
-	if variantColors != undefined do
+	-- An actor variant replaces the first ones with its lower bounds (the game picks between both)
+	local variant = actorVariantPointOf obj
+	if variant != undefined do
 	(
-		local parts = filterString (variantColors as string) ";"
-		for i = 1 to (amin parts.count 4) do colors[i] = tagTextToColor (substituteString parts[i] "," " ")
+		local variantFields = objectFieldDict variant
+		for i = 1 to (amin (fieldCount variantFields "change colors") 4) do
+			colors[i] = objectChangeColor variantFields "change colors" (i - 1)
 	)
 
 	local nodes = for n in obj.memberNodes where isValidNode n and n.material != undefined collect n
@@ -140,6 +153,17 @@ fn applyObjectChangeColors obj =
 			redrawViews()
 		)
 	)
+	changed
+)
+
+-- Updates the materials of the Point's imported nodes (an actor variant's: of its unit and weapon);
+-- none (0) or a missing change color is white. Returns how many materials changed
+fn applyObjectChangeColors obj =
+(
+	if not (isObjectTagContainer obj) then return 0
+	if obj.tagGroup != "actor_variant" then return _applyChangeColorsToObject obj
+	local changed = 0
+	for c in obj.children where isObjectTagContainer c do changed += _applyChangeColorsToObject c
 	changed
 )
 
