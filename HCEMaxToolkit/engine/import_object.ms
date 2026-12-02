@@ -118,6 +118,7 @@ fn importObjectFile tagPath =
         container = createObjectContainer data tagPath memberNodes parts:parts
         organizeObjectParts container physicsPoint radiusHelper
         logger.info "Change colors on {} materials" args:#(applyObjectChangeColors container)
+        logger.info "Forced shader permutation: {}" args:#(applyObjectShaderPermutation container)
         logger.info "Container '{}' with {} objects" args:#(container.name, (tagContentNodes container).count)
     )
 
