@@ -24,11 +24,33 @@ global haloShaderAttributeDef = attributes "Halo Shader Tag" attribID:#(0x5C3E91
 		tagFile type:#string default:""
 		fieldKeys type:#stringTab tabSizeVariable:true
 		fieldValues type:#stringTab tabSizeVariable:true
+		-- Bitmap index: the gbxmodel shaders block's, and the object's or actor variant's (0 = none)
+		modelPermutation type:#integer default:0
+		forcedPermutation type:#integer default:0
 	)
 )
 
 -- True for a material that keeps its shader tag fields
 fn hasShaderTagFields mat = mat != undefined and (try (mat.fieldKeys != undefined and mat.tagGroup != undefined) catch (false))
+
+-- Bitmap index the game uses for every map of the shader (models.c): the forced one when not 0
+fn shaderPermutationIndex mat =
+(
+	if not (hasShaderTagFields mat) then return 0
+	if mat.forcedPermutation != 0 then mat.forcedPermutation else mat.modelPermutation
+)
+
+-- Shows that index on the material's cubemap (the shader wraps it around like the game).
+-- True when it changed
+fn applyShaderPermutationIndex mat =
+(
+	local holder = glyphFxParamHolder mat
+	local index = shaderPermutationIndex mat
+	if not (isProperty holder #ReflectionCubeIndex) or holder.ReflectionCubeIndex == index then return false
+	holder.ReflectionCubeIndex = index
+	notifyDependents holder
+	true
+)
 
 -- Stores the fields on the material (adds the attribute the first time)
 fn setShaderTagFields mat group tagFile keys values =
@@ -45,7 +67,7 @@ fn setShaderTagFields mat group tagFile keys values =
 -- anymore (chicago instead), so it is only imported
 global editableShaderTypes = #("shader_model", "shader_model_extended", "shader_transparent_chicago", \
 	"shader_transparent_generic", "shader_transparent_meter", "shader_transparent_water", \
-	"shader_transparent_plasma", "shader_transparent_glass", "shader_environment")
+	"shader_transparent_plasma", "shader_transparent_glass", "shader_environment", "shader_surface")
 
 -- Shader type of a GlyphFX material from its .fx or .osl file (named after the type); undefined otherwise
 fn glyphFxShaderType mat =
