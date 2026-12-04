@@ -26,7 +26,6 @@
 --
 ------------------------------------------------------------------------------
 
--- Clear listener
 clearListener()
 
 -- Force garbage collection to clear old structs from memory
