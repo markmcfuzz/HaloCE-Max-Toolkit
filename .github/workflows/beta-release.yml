@@ -6,6 +6,7 @@ on:
       - beta
     paths:
       - 'HCEMaxToolkit/**'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -143,6 +144,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.NEW_TAG }}
+          # Tag the pushed beta commit; without this GitHub tags main
+          target_commitish: ${{ github.sha }}
           name: "${{ steps.version.outputs.NEW_TAG }}"
           prerelease: true
           body: |
