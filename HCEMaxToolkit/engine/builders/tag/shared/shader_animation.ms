@@ -107,7 +107,7 @@ fn objectPreviewMaterials obj =
 )
 
 -- For the tag editor: #(preview on, A Out, B Out, C Out, D Out); the outs of the first one that
--- has them (plasma, water and environment don't), else 0. undefined: none
+-- has them (water and environment don't), else 0. undefined: none
 fn tagEditorPreviewState obj =
 (
 	local mats = objectPreviewMaterials obj
