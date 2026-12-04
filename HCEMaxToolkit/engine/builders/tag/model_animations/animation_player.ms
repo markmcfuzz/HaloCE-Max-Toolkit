@@ -105,6 +105,9 @@ fn animPlayerRead i inPlace:false =
 	#(positions, rotations, scales)
 )
 
+-- Bone name as compared: "_" equals a space, as in getNodeByName ("bip01 l_thigh" = "bip01 l thigh")
+fn animPlayerNodeKey nodeName = toLower (substituteString nodeName "_" " ")
+
 -- The Point's model bones for each tag node, by name (undefined when missing or not PRS).
 -- Only that model: another object in the scene can have bones with the same names.
 -- obj undefined: any scene node with that name, as the JMA importer does
@@ -123,12 +126,12 @@ fn animPlayerNodes obj =
 	local modelNodes = #()
 	for n in tagRefNodes obj "model" do
 	(
-		append byName (toLower n.name)
+		append byName (animPlayerNodeKey n.name)
 		append modelNodes n
 	)
 	for nodeName in animPlayerTag.nodeNames collect
 	(
-		local i = findItem byName (toLower nodeName)
+		local i = findItem byName (animPlayerNodeKey nodeName)
 		if i > 0 and classOf modelNodes[i].controller == prs then modelNodes[i] else undefined
 	)
 )
