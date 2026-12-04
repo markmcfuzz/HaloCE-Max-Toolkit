@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Slow animation playback:** imported models play their animations much faster in the viewport. Shaders without animation no longer slow down every frame.
 - **Plasma noise in stripes:** `shader_transparent_plasma` noise maps no longer show horizontal stripes in the viewport.
+- **Animation Player missing bones:** animations now move every bone of models whose bone names use `_` instead of spaces (`bip01 l_thigh`), as the JMA importer does.
 
 ## [6.2.1] - 2026-12-02
 
