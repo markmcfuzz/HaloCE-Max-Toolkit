@@ -155,14 +155,11 @@ fn dxSetParamCenter dxMat baseName suffix p2 =
 	dxSetParam dxMat packedName (Point4 p2.x p2.y 0.0 0.0)
 )
 
--- Open the resolved disk texture of a map key as a bitmap value (DX texture params).
--- Each file is opened once per import (_dxBitmapCache, cleared by resetShaderResolverCache).
+-- A disk texture as a bitmap value (DX texture params). Each file is opened once per import
+-- (_dxBitmapCache, cleared by resetShaderResolverCache)
 global _dxBitmapCache
-fn dxLoadBitmapForKey textureResult mapKey =
+fn dxOpenBitmapFile filePath =
 (
-	if textureResult.mapFiles == undefined then return undefined
-	local filePath = textureResult.mapFiles[mapKey]
-	if filePath == undefined then return undefined
 	if _dxBitmapCache == undefined then _dxBitmapCache = dictionary #string
 	local bmp = _dxBitmapCache[filePath]
 	if bmp != undefined then return bmp
@@ -172,6 +169,14 @@ fn dxLoadBitmapForKey textureResult mapKey =
 	else
 		_dxBitmapCache[filePath] = bmp
 	bmp
+)
+
+-- The resolved disk texture of a map key, opened
+fn dxLoadBitmapForKey textureResult mapKey =
+(
+	if textureResult.mapFiles == undefined then return undefined
+	local filePath = textureResult.mapFiles[mapKey]
+	if filePath == undefined then undefined else dxOpenBitmapFile filePath
 )
 
 -- Texture of a map key for a texture param: the file path for an OSL map (nothing to open),
@@ -831,6 +836,83 @@ fn applyShaderWaterParams dxMat textureResult =
 -- shader_transparent_plasma -> shader_transparent_plasma.fx
 -------------------------------------------------------
 
+-- Atlas of a noise map, outside data and tags (.png + .bin). Its name changes with the tag's date
+fn _noiseAtlasCacheBase tagFile =
+(
+	local dir = (getDir #plugcfg) + "\\HCEMaxToolkit\\noise_atlases\\"
+	local pathHash = (getHashValue (toLower tagFile) 1) as string
+	local dateHash = (getHashValue (getFileModDate tagFile) 1) as string
+	dir + (getFilenameFile tagFile) + "_" + pathHash + "_" + dateHash
+)
+
+-- Bitmap tags that failed, so a tag editor edit does not try them again
+global _noiseAtlasFailedTags = Dictionary #string
+
+-- #(slice count, atlas columns (0 = no atlas), slice width, slice height, atlas file) of a
+-- noise map's bitmap tag (lua\formats\noise_atlas.lua). Undefined if the tag can't be read
+fn _noiseAtlasInfo tagFile =
+(
+	if not doesFileExist tagFile then return undefined
+	local base = _noiseAtlasCacheBase tagFile
+	local infoFile = base + ".bin"
+	if hasDictValue _noiseAtlasFailedTags infoFile then return undefined
+	if not doesFileExist infoFile then
+	(
+		makeDir (getFilenamePath base) all:true
+		if not (luaRun "formats.noise_atlas" "build" #(tagFile, base + ".png", infoFile)) then
+		(
+			_noiseAtlasFailedTags[infoFile] = true
+			return undefined
+		)
+		-- The ones of an older version of the tag
+		local oldBase = (getFilenamePath base) + (getFilenameFile tagFile) + "_" + ((getHashValue (toLower tagFile) 1) as string) + "_"
+		for old in (getFiles (oldBase + "*.*")) where (toLower old) != (toLower infoFile) and (toLower old) != (toLower (base + ".png")) do deleteFile old
+	)
+	local f = luaOpenOutput infoFile "noiseAtlas" 1
+	if f == undefined then return undefined
+	local info = #()
+	for i = 1 to 4 do append info (luaReadInt f)
+	fclose f
+	append info (base + ".png")
+	info
+)
+
+-- Noise map "Primary"/"Secondary": a 3D one as an atlas of its slices made from the bitmap tag
+-- (the viewport shrinks long plates); a 2D one, another format or an unreadable tag as the data image
+fn _applyPlasmaNoiseMap dxMat textureResult mapKey prefix =
+(
+	local tex = dxTextureForKey dxMat textureResult mapKey
+	local sliceCount = 0
+	local columns = 0
+	local sliceWidth = 0
+	local sliceHeight = 0
+	local tagsRoot = getTagsRootFromTagPath textureResult.shaderFilePath
+	local tagPath = if textureResult.mapPaths == undefined then undefined else textureResult.mapPaths[mapKey]
+	local info = if tagsRoot != undefined and tagPath != undefined then _noiseAtlasInfo (tagsRoot + tagPath + ".bitmap") else undefined
+	if info != undefined then
+	(
+		sliceCount = info[1]
+		if info[2] > 0 and doesFileExist info[5] then
+		(
+			local atlas = if classOf dxMat == OSLMap then info[5] else dxOpenBitmapFile info[5]
+			if atlas != undefined then
+			(
+				tex = atlas
+				columns = info[2]
+				sliceWidth = info[3]
+				sliceHeight = info[4]
+			)
+		)
+	)
+	if tex != undefined then dxSetParam dxMat ((prefix + "NoiseMapTexture") as name) tex
+	dxSetParam dxMat ((prefix + "NoiseSliceCount") as name) sliceCount
+	dxSetParam dxMat ((prefix + "NoiseAtlasColumns") as name) columns
+	dxSetParam dxMat ((prefix + "NoiseSliceWidth") as name) sliceWidth
+	dxSetParam dxMat ((prefix + "NoiseSliceHeight") as name) sliceHeight
+	-- Unbound DX11 textures sample black: disable a missing one
+	dxSetParam dxMat (("Enable" + prefix + "NoiseMap") as name) (tex != undefined)
+)
+
 fn applyShaderPlasmaParams dxMat textureResult =
 (
 	local mainEntry = textureResult.mainEntry
@@ -876,18 +958,9 @@ fn applyShaderPlasmaParams dxMat textureResult =
 	)
 	dxSetParam dxMat #SecondaryNoiseMapScale (getFieldValue mainEntry "secondaryNoiseMapScale")
 
-	-- Textures + enable flags (unbound DX11 textures sample black, so disable missing ones).
-	-- The noise maps are filmstrip atlases; slice count / border texels are viewport-only
-	-- controls (not tag data) that the artist tunes to the loaded image, so they are left at
-	-- the effect defaults here.
-	local primaryBmp   = dxTextureForKey dxMat textureResult "primaryNoiseMap"
-	local secondaryBmp = dxTextureForKey dxMat textureResult "secondaryNoiseMap"
-
-	if primaryBmp != undefined then dxSetParam dxMat #PrimaryNoiseMapTexture primaryBmp
-	dxSetParam dxMat #EnablePrimaryNoiseMap (primaryBmp != undefined)
-
-	if secondaryBmp != undefined then dxSetParam dxMat #SecondaryNoiseMapTexture secondaryBmp
-	dxSetParam dxMat #EnableSecondaryNoiseMap (secondaryBmp != undefined)
+	-- Noise maps: textures, slices and enable flags
+	_applyPlasmaNoiseMap dxMat textureResult "primaryNoiseMap" "Primary"
+	_applyPlasmaNoiseMap dxMat textureResult "secondaryNoiseMap" "Secondary"
 	ok
 )
 
