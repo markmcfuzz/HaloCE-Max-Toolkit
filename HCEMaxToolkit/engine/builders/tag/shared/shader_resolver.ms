@@ -348,13 +348,17 @@ fn collectShaderMapRefs shaderType mainEntry =
 		"shader_surface":
 		(
 			coll.primaryKey = _addShaderMapRef coll "baseMap" (getFieldValue mainEntry "baseMap")
-			local mapKeys = #("baseBlendMap", "baseNormalMap", "colorMask", "illuminationMap", "reflectionMap")
-			for n = 1 to 4 do
-			(
-				append mapKeys ("detailMap" + (n as string))
-				append mapKeys ("normalDetail" + (n as string))
-			)
-			for key in mapKeys do _addShaderMapRef coll key (getFieldValue mainEntry key)
+			for key in #("blendMap", "baseNormalMap", "tintMaskMap", "illuminationMap", "reflectionCubeMap") do
+				_addShaderMapRef coll key (getFieldValue mainEntry key)
+			-- Layer maps as "layer1DetailMap", "layer1NormalMap", ...
+			local layers = getFieldValue mainEntry "layers"
+			if classOf layers == Array do
+				for n = 1 to layers.count do
+				(
+					local pre = "layer" + (n as string)
+					_addShaderMapRef coll (pre + "DetailMap") (getFieldValue layers[n] "detailMap")
+					_addShaderMapRef coll (pre + "NormalMap") (getFieldValue layers[n] "normalMap")
+				)
 		)
 		default:
 		(
