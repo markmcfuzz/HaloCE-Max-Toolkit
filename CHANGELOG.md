@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Actor Variant Importer:** the actor variant gets its own dummy, with its unit and weapon inside it, and it is selected after importing.
 - **Actor variant colors and shader permutation:** its `change colors` and `forced shader permutation` are shown on its unit, as in game, and update when you edit them.
+- **`shader_surface`:** its tag now has the same layout as in game. Layers, tints, illumination channels and reflections are lists of up to four, and a tint or illumination channel without an entry is not used. `shader_surface` tags made with earlier versions must be exported again.
 
 ### Fixed
 
