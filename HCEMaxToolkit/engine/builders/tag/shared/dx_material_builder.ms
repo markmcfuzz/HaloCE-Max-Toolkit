@@ -1174,13 +1174,13 @@ fn _surfaceHasAlpha file =
 	info == false or info[1]
 )
 
--- Texture ("" when the tag has none: the shader skips it), scale and offset of one map
-fn _surfaceSetMap dxMat textureResult param mapKey =
+-- Texture ("" when the tag has none: the shader skips it), scale and offset of one map.
+-- entry: the tuples with "<fieldKey>Scale" / "<fieldKey>Offset" (main block or a layer)
+fn _surfaceSetMap dxMat file entry param fieldKey =
 (
-	local file = textureResult.mapFiles[mapKey]
 	dxSetParam dxMat ((param + "Texture") as name) (if file == undefined then "" else file)
-	local scaleXY = getFieldValue textureResult.mainEntry (mapKey + "Scale")
-	local offsetXY = getFieldValue textureResult.mainEntry (mapKey + "Offset")
+	local scaleXY = getFieldValue entry (fieldKey + "Scale")
+	local offsetXY = getFieldValue entry (fieldKey + "Offset")
 	if classOf scaleXY == Point2 do
 	(
 		dxSetParam dxMat ((param + "ScaleX") as name) scaleXY.x
@@ -1193,23 +1193,65 @@ fn _surfaceSetMap dxMat textureResult param mapKey =
 	)
 )
 
--- One element of the "reflection maps" block; undefined switches that reflection off
+-- Element n of a block, or undefined when the block has fewer
+fn _surfaceEntry entries n = if classOf entries == Array and n <= entries.count then entries[n] else undefined
+
+-- Element n of "layers": detail and normal map of Detail n. Without it both stay empty (neutral)
+fn _surfaceSetLayer dxMat files entry n =
+(
+	local d = n as string
+	local detailFile = files["layer" + d + "DetailMap"]
+	_surfaceSetMap dxMat detailFile entry ("Detail" + d + "Map") "detailMap"
+	_surfaceSetMap dxMat files["layer" + d + "NormalMap"] entry ("NormalDetail" + d + "Map") "normalMap"
+	dxSetParam dxMat (("Detail" + d + "MapHasAlpha") as name) (_surfaceHasAlpha detailFile)
+	if entry == undefined then return false
+	dxSetParam dxMat (("Detail" + d + "Function") as name) (getFieldValue entry "detailFunction")
+	dxSetParam dxMat (("NormalDetail" + d + "Coefficient") as name) (getFieldValue entry "normalCoefficient")
+	true
+)
+
+-- Element n of "tints" = channel n of the tint mask; without it the channel is off
+fn _surfaceSetTint dxMat entry n =
+(
+	local d = n as string
+	dxSetParam dxMat (("ColorChannel" + d) as name) (entry != undefined)
+	if entry == undefined then return false
+	dxSetParam dxMat (("Color" + d + "Source") as name) (getFieldValue entry "source")
+	dxSetParam dxMat (("Color" + d) as name) (tagColorToMaxColor (getFieldValue entry "color"))
+	true
+)
+
+-- Element n of "illumination channels" = channel n of the illumination map; without it the channel is off
+fn _surfaceSetIllumination dxMat entry n =
+(
+	local d = n as string
+	dxSetParam dxMat (("IlluminationChannel" + d) as name) (entry != undefined)
+	if entry == undefined then return false
+	dxSetParam dxMat (("Illumination" + d + "Source") as name) (getFieldValue entry "source")
+	dxSetParam dxMat (("Animation" + d + "Function") as name) (getFieldValue entry "animationFunction")
+	dxSetParam dxMat (("Animation" + d + "Period") as name) (getFieldValue entry "animationPeriod")
+	dxSetParam dxMat (("Illumination" + d + "LowerBound") as name) (tagColorToMaxColor (getFieldValue entry "animationColorLowerBound"))
+	dxSetParam dxMat (("Illumination" + d + "UpperBound") as name) (tagColorToMaxColor (getFieldValue entry "animationColorUpperBound"))
+	true
+)
+
+-- One element of the "reflections" block; undefined switches that reflection off
 fn _surfaceSetReflection dxMat r entry =
 (
 	local pre = "Reflection" + (r as string)
 	dxSetParam dxMat (("Enable" + pre) as name) (entry != undefined)
 	if entry == undefined then return false
-	-- Target flags: base map, detail 1-4 (none set = whole surface)
-	local targetBits = getFieldValue entry "targetMap"
+	-- Target flags: base map, layer 1-4 (none set = whole surface)
+	local targetBits = getFieldValue entry "targets"
 	if classOf targetBits != Integer do targetBits = 0
 	local targets = #("BaseMap", "Detail1", "Detail2", "Detail3", "Detail4")
 	for b = 1 to 5 do
 		dxSetParam dxMat ((pre + "Target" + targets[b]) as name) (bit.get targetBits b)
-	dxSetParam dxMat ((pre + "Index") as name) (getFieldValue entry "cubemapIndex")
-	dxSetParam dxMat ((pre + "ParallelBrightness") as name) (getFieldValue entry "parallelBrightness")
-	dxSetParam dxMat ((pre + "ParallelColor") as name) (tagColorToMaxColor (getFieldValue entry "parallelBrightnessColor"))
+	dxSetParam dxMat ((pre + "Index") as name) (getFieldValue entry "cubeMapIndex")
 	dxSetParam dxMat ((pre + "PerpendicularBrightness") as name) (getFieldValue entry "perpendicularBrightness")
-	dxSetParam dxMat ((pre + "PerpendicularColor") as name) (tagColorToMaxColor (getFieldValue entry "perpendicularBrightnessColor"))
+	dxSetParam dxMat ((pre + "PerpendicularColor") as name) (tagColorToMaxColor (getFieldValue entry "perpendicularTintColor"))
+	dxSetParam dxMat ((pre + "ParallelBrightness") as name) (getFieldValue entry "parallelBrightness")
+	dxSetParam dxMat ((pre + "ParallelColor") as name) (tagColorToMaxColor (getFieldValue entry "parallelTintColor"))
 	true
 )
 
@@ -1226,44 +1268,30 @@ fn applyShaderSurfaceParams dxMat textureResult =
 		dxSetParam dxMat #DetailAfterReflection (bit.get flagsVal 2)
 	)
 
-	_surfaceSetMap dxMat textureResult "BaseMap" "baseMap"
-	_surfaceSetMap dxMat textureResult "BaseBlendMap" "baseBlendMap"
-	_surfaceSetMap dxMat textureResult "BaseNormalMap" "baseNormalMap"
-	_surfaceSetMap dxMat textureResult "ColorMask" "colorMask"
-	_surfaceSetMap dxMat textureResult "IlluminationMap" "illuminationMap"
+	_surfaceSetMap dxMat files["baseMap"] mainEntry "BaseMap" "baseMap"
+	_surfaceSetMap dxMat files["blendMap"] mainEntry "BaseBlendMap" "blendMap"
+	_surfaceSetMap dxMat files["baseNormalMap"] mainEntry "BaseNormalMap" "baseNormalMap"
+	_surfaceSetMap dxMat files["tintMaskMap"] mainEntry "ColorMask" "tintMaskMap"
+	_surfaceSetMap dxMat files["illuminationMap"] mainEntry "IlluminationMap" "illuminationMap"
 	dxSetParam dxMat #BaseMapHasAlpha (_surfaceHasAlpha files["baseMap"])
-	dxSetParam dxMat #BaseBlendMapHasAlpha (_surfaceHasAlpha files["baseBlendMap"])
+	dxSetParam dxMat #BaseBlendMapHasAlpha (_surfaceHasAlpha files["blendMap"])
 	dxSetParam dxMat #BaseNormalCoefficient (getFieldValue mainEntry "baseNormalCoefficient")
 	dxSetParam dxMat #IlluminationPower (getFieldValue mainEntry "illuminationPower")
 
-	local colorBits = getFieldValue mainEntry "colorChannels"
-	local illumBits = getFieldValue mainEntry "illuminationChannels"
+	local layers = getFieldValue mainEntry "layers"
+	local tints = getFieldValue mainEntry "tints"
+	local illums = getFieldValue mainEntry "illuminationChannels"
 	for n = 1 to 4 do
 	(
-		local d = n as string
-		_surfaceSetMap dxMat textureResult ("Detail" + d + "Map") ("detailMap" + d)
-		_surfaceSetMap dxMat textureResult ("NormalDetail" + d + "Map") ("normalDetail" + d)
-		dxSetParam dxMat (("Detail" + d + "MapHasAlpha") as name) (_surfaceHasAlpha files["detailMap" + d])
-		dxSetParam dxMat (("Detail" + d + "Function") as name) (getFieldValue mainEntry ("detail" + d + "Function"))
-		dxSetParam dxMat (("NormalDetail" + d + "Coefficient") as name) (getFieldValue mainEntry ("normalDetail" + d + "Coefficient"))
-
-		dxSetParam dxMat (("ColorChannel" + d) as name) (bit.get colorBits n)
-		dxSetParam dxMat (("Color" + d + "Source") as name) (getFieldValue mainEntry ("color" + d + "Source"))
-		dxSetParam dxMat (("Color" + d) as name) (tagColorToMaxColor (getFieldValue mainEntry ("color" + d)))
-
-		dxSetParam dxMat (("IlluminationChannel" + d) as name) (bit.get illumBits n)
-		dxSetParam dxMat (("Illumination" + d + "Source") as name) (getFieldValue mainEntry ("illumination" + d + "Source"))
-		dxSetParam dxMat (("Animation" + d + "Function") as name) (getFieldValue mainEntry ("animation" + d + "Function"))
-		dxSetParam dxMat (("Animation" + d + "Period") as name) (getFieldValue mainEntry ("animation" + d + "Period"))
-		dxSetParam dxMat (("Illumination" + d + "LowerBound") as name) (tagColorToMaxColor (getFieldValue mainEntry ("illumination" + d + "LowerBound")))
-		dxSetParam dxMat (("Illumination" + d + "UpperBound") as name) (tagColorToMaxColor (getFieldValue mainEntry ("illumination" + d + "UpperBound")))
+		_surfaceSetLayer dxMat files (_surfaceEntry layers n) n
+		_surfaceSetTint dxMat (_surfaceEntry tints n) n
+		_surfaceSetIllumination dxMat (_surfaceEntry illums n) n
 	)
 
-	dxSetParam dxMat #ReflectionMapTexture (_cubemapFile files["reflectionMap"])
-	local reflections = getFieldValue mainEntry "reflectionMaps"
-	if classOf reflections != Array do reflections = #()
+	dxSetParam dxMat #ReflectionMapTexture (_cubemapFile files["reflectionCubeMap"])
+	local reflections = getFieldValue mainEntry "reflections"
 	for r = 1 to 4 do
-		_surfaceSetReflection dxMat r (if r <= reflections.count then reflections[r] else undefined)
+		_surfaceSetReflection dxMat r (_surfaceEntry reflections r)
 	ok
 )
 
