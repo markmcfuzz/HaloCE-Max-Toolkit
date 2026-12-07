@@ -705,6 +705,23 @@ fn _readSurfaceMap r param key =
 	r.fieldPoint2 ((param + "OffsetX") as name) ((param + "OffsetY") as name) (key + "Offset")
 )
 
+-- Texture param holds a file (a switched off map counts as none)
+fn _surfaceHasTexture r param =
+(
+	local enabled = r.getParam (("Enable" + param) as name)
+	if enabled == false or enabled == 0 then return false
+	local tex = r.getParam ((param + "Texture") as name)
+	tex != undefined and tex != ""
+)
+
+-- Entries of a block: up to the last one whose test is true
+fn _surfaceCount tests =
+(
+	local count = 0
+	for n = 1 to tests.count where tests[n] do count = n
+	count
+)
+
 fn readShaderSurfaceFields r =
 (
 	_readBaseShaderFields r
@@ -712,50 +729,79 @@ fn readShaderSurfaceFields r =
 	r.fieldFlag #BaseAlphaTest "flags" 1
 	r.fieldFlag #DetailAfterReflection "flags" 2
 	_readSurfaceMap r "BaseMap" "baseMap"
-	_readSurfaceMap r "BaseBlendMap" "baseBlendMap"
+	_readSurfaceMap r "BaseBlendMap" "blendMap"
 	_readSurfaceMap r "BaseNormalMap" "baseNormalMap"
-	_readSurfaceMap r "ColorMask" "colorMask"
-	_readSurfaceMap r "IlluminationMap" "illuminationMap"
 	r.fieldFloat #BaseNormalCoefficient "baseNormalCoefficient"
-	r.fieldFloat #IlluminationPower "illuminationPower"
 
+	-- Layers: up to the last detail or normal map in use
+	local used = #()
 	for n = 1 to 4 do
+		append used ((_surfaceHasTexture r ("Detail" + (n as string) + "Map")) or (_surfaceHasTexture r ("NormalDetail" + (n as string) + "Map")))
+	local count = _surfaceCount used
+	r.addBlock "layers" count
+	for n = 1 to count do
 	(
 		local d = n as string
-		_readSurfaceMap r ("Detail" + d + "Map") ("detailMap" + d)
-		_readSurfaceMap r ("NormalDetail" + d + "Map") ("normalDetail" + d)
-		r.fieldEnum (("Detail" + d + "Function") as name) ("detail" + d + "Function")
-		r.fieldFloat (("NormalDetail" + d + "Coefficient") as name) ("normalDetail" + d + "Coefficient")
+		local key = "layers[" + ((n - 1) as string) + "]."
+		_readSurfaceMap r ("Detail" + d + "Map") (key + "detailMap")
+		r.fieldEnum (("Detail" + d + "Function") as name) (key + "detailFunction")
+		_readSurfaceMap r ("NormalDetail" + d + "Map") (key + "normalMap")
+		r.fieldFloat (("NormalDetail" + d + "Coefficient") as name) (key + "normalCoefficient")
+	)
 
-		r.fieldFlag (("ColorChannel" + d) as name) "colorChannels" n
-		r.fieldEnum (("Color" + d + "Source") as name) ("color" + d + "Source")
-		r.fieldRGB (("Color" + d) as name) ("color" + d)
+	-- Tints: one per checked channel; an unchecked one below the last gets a tint that does nothing
+	_readSurfaceMap r "ColorMask" "tintMaskMap"
+	used = #()
+	for n = 1 to 4 do append used (r.isOn (r.getParam (("ColorChannel" + (n as string)) as name)))
+	count = _surfaceCount used
+	r.addBlock "tints" count
+	for n = 1 to count do
+	(
+		local d = n as string
+		local key = "tints[" + ((n - 1) as string) + "]."
+		if used[n] then
+		(
+			r.fieldEnum (("Color" + d + "Source") as name) (key + "source")
+			r.fieldRGB (("Color" + d) as name) (key + "color")
+		)
+		else r.addField (key + "color") "1 1 1"
+	)
 
-		r.fieldFlag (("IlluminationChannel" + d) as name) "illuminationChannels" n
-		r.fieldEnum (("Illumination" + d + "Source") as name) ("illumination" + d + "Source")
-		r.fieldEnum (("Animation" + d + "Function") as name) ("animation" + d + "Function")
-		r.fieldFloat (("Animation" + d + "Period") as name) ("animation" + d + "Period")
-		r.fieldRGB (("Illumination" + d + "LowerBound") as name) ("illumination" + d + "LowerBound")
-		r.fieldRGB (("Illumination" + d + "UpperBound") as name) ("illumination" + d + "UpperBound")
+	-- Illumination: the same with black colors for an unchecked channel
+	_readSurfaceMap r "IlluminationMap" "illuminationMap"
+	r.fieldFloat #IlluminationPower "illuminationPower"
+	used = #()
+	for n = 1 to 4 do append used (r.isOn (r.getParam (("IlluminationChannel" + (n as string)) as name)))
+	count = _surfaceCount used
+	r.addBlock "illuminationChannels" count
+	for n = 1 to count where used[n] do
+	(
+		local d = n as string
+		local key = "illuminationChannels[" + ((n - 1) as string) + "]."
+		r.fieldEnum (("Illumination" + d + "Source") as name) (key + "source")
+		r.fieldEnum (("Animation" + d + "Function") as name) (key + "animationFunction")
+		r.fieldFloat (("Animation" + d + "Period") as name) (key + "animationPeriod")
+		r.fieldRGB (("Illumination" + d + "LowerBound") as name) (key + "animationColorLowerBound")
+		r.fieldRGB (("Illumination" + d + "UpperBound") as name) (key + "animationColorUpperBound")
 	)
 
 	-- Without a bitmap there are no reflections, though the shader's switches start on
-	r.fieldBitmap #ReflectionMapTexture "reflectionMap" enableParam:#EnableReflectionMap
+	r.fieldBitmap #ReflectionMapTexture "reflectionCubeMap" enableParam:#EnableReflectionMap
 	local cubeFile = r.getParam #ReflectionMapTexture
-	local count = if cubeFile == undefined or cubeFile == "" then 0 else r.countEnabled "EnableReflection" 1 4 firstAlwaysOn:false
-	r.addBlock "reflectionMaps" count
+	count = if cubeFile == undefined or cubeFile == "" then 0 else r.countEnabled "EnableReflection" 1 4 firstAlwaysOn:false
+	r.addBlock "reflections" count
 	for i = 1 to count do
 	(
 		local pre = "Reflection" + (i as string)
-		local key = "reflectionMaps[" + ((i - 1) as string) + "]."
+		local key = "reflections[" + ((i - 1) as string) + "]."
 		local targets = #("BaseMap", "Detail1", "Detail2", "Detail3", "Detail4")
 		for b = 1 to 5 do
-			r.fieldFlag ((pre + "Target" + targets[b]) as name) (key + "targetMap") b
-		r.fieldInt ((pre + "Index") as name) (key + "cubemapIndex")
-		r.fieldFloat ((pre + "ParallelBrightness") as name) (key + "parallelBrightness")
-		r.fieldRGB ((pre + "ParallelColor") as name) (key + "parallelBrightnessColor")
+			r.fieldFlag ((pre + "Target" + targets[b]) as name) (key + "targets") b
+		r.fieldInt ((pre + "Index") as name) (key + "cubeMapIndex")
 		r.fieldFloat ((pre + "PerpendicularBrightness") as name) (key + "perpendicularBrightness")
-		r.fieldRGB ((pre + "PerpendicularColor") as name) (key + "perpendicularBrightnessColor")
+		r.fieldRGB ((pre + "PerpendicularColor") as name) (key + "perpendicularTintColor")
+		r.fieldFloat ((pre + "ParallelBrightness") as name) (key + "parallelBrightness")
+		r.fieldRGB ((pre + "ParallelColor") as name) (key + "parallelTintColor")
 	)
 )
 
