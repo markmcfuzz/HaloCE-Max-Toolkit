@@ -308,9 +308,11 @@ class TagEditorPanel(QtWidgets.QWidget):
 
     def animation_tag_path(self, key):
         """Full path of the animation graph tag at key; "" without a path or tags folder."""
-        path = ref_path(self.value(key)).strip()
+        value = self.value(key)
+        path = ref_path(value).strip()
         root = self.tags_root()
-        return root + path.replace("\\", "/") + ".model_animations" if path and root else ""
+        ext = ".rwanimations" if value.startswith("ant2:") else ".model_animations"
+        return root + path.replace("\\", "/") + ext if path and root else ""
 
     def open_player(self, key):
         if self.node is not None:
