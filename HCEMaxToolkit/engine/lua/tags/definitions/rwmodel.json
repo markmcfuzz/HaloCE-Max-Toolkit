@@ -1,0 +1,688 @@
+{
+    "name": "rwmodel",
+    "tag": "mod3",
+    "version": 1,
+    "flags": 0,
+    "block": "rwmodel_block",
+    "blocks": {
+        "rwmodel_block": {
+            "max_count": 1,
+            "struct": "rwmodel_block_struct",
+            "max_count_string": "1",
+            "display_name": "rwmodel"
+        },
+        "rwmodel_lod_block": {
+            "max_count": 8,
+            "struct": "rwmodel_lod_struct",
+            "max_count_string": "MAXIMUM_LODS_PER_RWMODEL",
+            "display_name": "lods"
+        },
+        "rwmodel_marker_block": {
+            "max_count": 256,
+            "struct": "rwmodel_marker_struct",
+            "max_count_string": "MAXIMUM_MARKERS_PER_RWMODEL",
+            "display_name": "markers"
+        },
+        "rwmodel_marker_instance_block": {
+            "max_count": 32767,
+            "struct": "rwmodel_marker_instance_struct",
+            "max_count_string": "MAXIMUM_INSTANCES_PER_RWMODEL_MARKER",
+            "display_name": "instances"
+        },
+        "rwmodel_node_block": {
+            "max_count": 256,
+            "struct": "rwmodel_node_struct",
+            "max_count_string": "MAXIMUM_NODES_PER_RWMODEL",
+            "display_name": "nodes"
+        },
+        "rwmodel_region_block": {
+            "max_count": 128,
+            "struct": "rwmodel_region_struct",
+            "max_count_string": "MAXIMUM_REGIONS_PER_RWMODEL",
+            "display_name": "regions"
+        },
+        "rwmodel_permutation_block": {
+            "max_count": 256,
+            "struct": "rwmodel_permutation_struct",
+            "max_count_string": "MAXIMUM_PERMUTATIONS_PER_RWMODEL_REGION",
+            "display_name": "permutations"
+        },
+        "rwmodel_permutation_lod_block": {
+            "max_count": 8,
+            "struct": "rwmodel_permutation_lod_struct",
+            "max_count_string": "MAXIMUM_LODS_PER_RWMODEL",
+            "display_name": "lod geometries"
+        },
+        "rwmodel_geometry_block": {
+            "max_count": 32767,
+            "struct": "rwmodel_geometry_struct",
+            "max_count_string": "MAXIMUM_GEOMETRIES_PER_RWMODEL",
+            "display_name": "geometries"
+        },
+        "rwmodel_part_block": {
+            "max_count": 256,
+            "struct": "rwmodel_part_struct",
+            "max_count_string": "MAXIMUM_PARTS_PER_RWMODEL_GEOMETRY",
+            "display_name": "parts"
+        },
+        "rwmodel_node_palette_block": {
+            "max_count": 64,
+            "struct": "rwmodel_node_palette_struct",
+            "max_count_string": "MAXIMUM_NODES_PER_RWMODEL_PART",
+            "display_name": "node palette"
+        },
+        "rwmodel_vertex_block": {
+            "max_count": 65535,
+            "struct": "rwmodel_vertex_struct",
+            "max_count_string": "MAXIMUM_VERTICES_PER_RWMODEL_PART",
+            "display_name": "vertices"
+        },
+        "rwmodel_triangle_block": {
+            "max_count": 65535,
+            "struct": "rwmodel_triangle_struct",
+            "max_count_string": "MAXIMUM_TRIANGLES_PER_RWMODEL_PART",
+            "display_name": "triangles"
+        },
+        "rwmodel_shader_block": {
+            "max_count": 1024,
+            "struct": "rwmodel_shader_struct",
+            "max_count_string": "MAXIMUM_SHADERS_PER_RWMODEL",
+            "display_name": "shaders"
+        }
+    },
+    "structs": {
+        "rwmodel_block_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 184,
+            "fields": [
+                {
+                    "type": "long_flags",
+                    "name": "flags",
+                    "definition": "rwmodel flags"
+                },
+                {
+                    "type": "long_integer",
+                    "name": "node list checksum*"
+                },
+                {
+                    "type": "real",
+                    "name": "base map u-scale#0 defaults to 1"
+                },
+                {
+                    "type": "real",
+                    "name": "base map v-scale#0 defaults to 1"
+                },
+                {
+                    "type": "pad",
+                    "name": "4*sizeof(long)",
+                    "definition": 16
+                },
+                {
+                    "type": "explanation",
+                    "name": "Levels of Detail",
+                    "definition": "Each LOD is drawn from its start distance on, in world units from the camera to the model's bounding sphere, corrected by the camera's zoom. LOD 0 is the most detailed and starts at 0. Past the cull distance the model is not drawn (0 = always drawn).",
+                    "section": true
+                },
+                {
+                    "type": "real",
+                    "name": "cull distance:world units"
+                },
+                {
+                    "type": "pad",
+                    "name": "3*sizeof(long)",
+                    "definition": 12
+                },
+                {
+                    "type": "block",
+                    "name": "lods",
+                    "definition": "rwmodel_lod_block"
+                },
+                {
+                    "type": "pad",
+                    "name": "16*sizeof(long)",
+                    "definition": 64
+                },
+                {
+                    "type": "explanation",
+                    "name": "Geometry",
+                    "definition": "",
+                    "section": true
+                },
+                {
+                    "type": "block",
+                    "name": "markers*",
+                    "definition": "rwmodel_marker_block"
+                },
+                {
+                    "type": "block",
+                    "name": "nodes*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "block",
+                    "name": "regions*",
+                    "definition": "rwmodel_region_block"
+                },
+                {
+                    "type": "block",
+                    "name": "geometries*",
+                    "definition": "rwmodel_geometry_block"
+                },
+                {
+                    "type": "block",
+                    "name": "shaders",
+                    "definition": "rwmodel_shader_block"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_lod_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 16,
+            "fields": [
+                {
+                    "type": "real",
+                    "name": "start distance:world units"
+                },
+                {
+                    "type": "pad",
+                    "name": "3*sizeof(long)",
+                    "definition": 12
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_marker_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 64,
+            "fields": [
+                {
+                    "type": "string",
+                    "name": "name^*"
+                },
+                {
+                    "type": "pad",
+                    "name": "5*sizeof(long)",
+                    "definition": 20
+                },
+                {
+                    "type": "block",
+                    "name": "instances*",
+                    "definition": "rwmodel_marker_instance_block"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_marker_instance_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 36,
+            "fields": [
+                {
+                    "type": "short_block_index",
+                    "name": "region index*",
+                    "definition": "rwmodel_region_block"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "permutation index*"
+                },
+                {
+                    "type": "short_block_index",
+                    "name": "node index*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(word)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_point_3d",
+                    "name": "translation*"
+                },
+                {
+                    "type": "real_quaternion",
+                    "name": "rotation*"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_node_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 156,
+            "fields": [
+                {
+                    "type": "string",
+                    "name": "name^*"
+                },
+                {
+                    "type": "short_block_index",
+                    "name": "next sibling node index*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "short_block_index",
+                    "name": "first child node index*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "short_block_index",
+                    "name": "parent node index*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(word)",
+                    "definition": 2
+                },
+                {
+                    "type": "real_point_3d",
+                    "name": "default translation*"
+                },
+                {
+                    "type": "real_quaternion",
+                    "name": "default rotation*"
+                },
+                {
+                    "type": "real",
+                    "name": "node distance from parent*"
+                },
+                {
+                    "type": "pad",
+                    "name": "8*sizeof(long)",
+                    "definition": 32
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(real_matrix4x3)",
+                    "definition": 52
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_region_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 76,
+            "fields": [
+                {
+                    "type": "string",
+                    "name": "name^*"
+                },
+                {
+                    "type": "pad",
+                    "name": "8*sizeof(long)",
+                    "definition": 32
+                },
+                {
+                    "type": "block",
+                    "name": "permutations*",
+                    "definition": "rwmodel_permutation_block"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_permutation_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 76,
+            "fields": [
+                {
+                    "type": "string",
+                    "name": "name^*"
+                },
+                {
+                    "type": "long_flags",
+                    "name": "flags",
+                    "definition": "permutation flags"
+                },
+                {
+                    "type": "pad",
+                    "name": "7*sizeof(long)",
+                    "definition": 28
+                },
+                {
+                    "type": "block",
+                    "name": "lod geometries*",
+                    "definition": "rwmodel_permutation_lod_block"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_permutation_lod_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 4,
+            "fields": [
+                {
+                    "type": "short_block_index",
+                    "name": "geometry*",
+                    "definition": "rwmodel_geometry_block"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(word)",
+                    "definition": 2
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_geometry_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 48,
+            "fields": [
+                {
+                    "type": "long_flags",
+                    "name": "flags*",
+                    "definition": "geometry flags"
+                },
+                {
+                    "type": "pad",
+                    "name": "8*sizeof(long)",
+                    "definition": 32
+                },
+                {
+                    "type": "block",
+                    "name": "parts*",
+                    "definition": "rwmodel_part_block"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_part_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 104,
+            "fields": [
+                {
+                    "type": "long_flags",
+                    "name": "flags*",
+                    "definition": "part flags"
+                },
+                {
+                    "type": "short_block_index",
+                    "name": "shader index*",
+                    "definition": "rwmodel_shader_block"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(word)",
+                    "definition": 2
+                },
+                {
+                    "type": "short_block_index",
+                    "name": "centroid primary node*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "short_block_index",
+                    "name": "centroid secondary node*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "real_fraction",
+                    "name": "centroid primary weight*"
+                },
+                {
+                    "type": "real_fraction",
+                    "name": "centroid secondary weight*"
+                },
+                {
+                    "type": "real_point_3d",
+                    "name": "centroid*"
+                },
+                {
+                    "type": "block",
+                    "name": "node palette*",
+                    "definition": "rwmodel_node_palette_block"
+                },
+                {
+                    "type": "block",
+                    "name": "vertices*",
+                    "definition": "rwmodel_vertex_block"
+                },
+                {
+                    "type": "block",
+                    "name": "triangles*",
+                    "definition": "rwmodel_triangle_block"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(struct vertex_buffer)",
+                    "definition": 20
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(struct triangle_buffer)",
+                    "definition": 16
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_node_palette_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 2,
+            "fields": [
+                {
+                    "type": "short_block_index",
+                    "name": "node index*",
+                    "definition": "rwmodel_node_block"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_vertex_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 84,
+            "fields": [
+                {
+                    "type": "real_point_3d",
+                    "name": "position*"
+                },
+                {
+                    "type": "real_vector_3d",
+                    "name": "normal*"
+                },
+                {
+                    "type": "real_vector_3d",
+                    "name": "binormal*"
+                },
+                {
+                    "type": "real_vector_3d",
+                    "name": "tangent*"
+                },
+                {
+                    "type": "real_point_2d",
+                    "name": "texture coords*"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "node0 index*#index in the part's node palette, -1 = none"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "node1 index*"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "node2 index*"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "node3 index*"
+                },
+                {
+                    "type": "real",
+                    "name": "node0 weight*"
+                },
+                {
+                    "type": "real",
+                    "name": "node1 weight*"
+                },
+                {
+                    "type": "real",
+                    "name": "node2 weight*"
+                },
+                {
+                    "type": "real",
+                    "name": "node3 weight*"
+                },
+                {
+                    "type": "long_integer",
+                    "name": "mesh vertex index*#vertex of the source mesh this one came from: vertices of a geometry that share it are one vertex in 3ds Max"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_triangle_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 12,
+            "fields": [
+                {
+                    "type": "short_integer",
+                    "name": "vertex0 index*"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "vertex1 index*"
+                },
+                {
+                    "type": "short_integer",
+                    "name": "vertex2 index*"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(word)",
+                    "definition": 2
+                },
+                {
+                    "type": "long_flags",
+                    "name": "smoothing groups*",
+                    "definition": "smoothing groups"
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        },
+        "rwmodel_shader_struct": {
+            "guid": "00000000000000000000000000000000",
+            "size": 32,
+            "fields": [
+                {
+                    "type": "tag_reference",
+                    "name": "shader^",
+                    "definition": {
+                        "flags": 0,
+                        "allowed": [
+                            "shdr"
+                        ]
+                    }
+                },
+                {
+                    "type": "short_integer",
+                    "name": "permutation"
+                },
+                {
+                    "type": "pad",
+                    "name": "sizeof(word)",
+                    "definition": 2
+                },
+                {
+                    "type": "pad",
+                    "name": "3*sizeof(long)",
+                    "definition": 12
+                },
+                {
+                    "type": "terminator",
+                    "name": null
+                }
+            ]
+        }
+    },
+    "enums_flags": {
+        "rwmodel flags": {
+            "options": []
+        },
+        "permutation flags": {
+            "options": [
+                "cannot be chosen randomly"
+            ]
+        },
+        "geometry flags": {
+            "options": []
+        },
+        "part flags": {
+            "options": []
+        },
+        "smoothing groups": {
+            "options": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "17",
+                "18",
+                "19",
+                "20",
+                "21",
+                "22",
+                "23",
+                "24",
+                "25",
+                "26",
+                "27",
+                "28",
+                "29",
+                "30",
+                "31",
+                "32"
+            ]
+        }
+    }
+}
