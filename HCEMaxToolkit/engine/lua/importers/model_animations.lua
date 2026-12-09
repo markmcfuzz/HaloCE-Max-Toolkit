@@ -12,7 +12,7 @@ local fallbackNodes = require "importers.shared.fallback_nodes"
 local band, bor, rshift, lshift = bit.band, bit.bor, bit.rshift, bit.lshift
 local sqrt = math.sqrt
 
-local modelAnimations = {group = "model_animations", version = 2}
+local modelAnimations = {group = {"model_animations", "rwanimations"}, version = 2}
 
 -- Rounds to a 32-bit float (MAXScript Float)
 local f32 = maxNumbers.f32
@@ -34,15 +34,10 @@ local dataReader
 -- Helpers (same math as the previous MAXScript extractor)
 -------------------------------------------------------------------------------
 
--- Bit nodeIndex (1-based) of the two int32 node flag words
+-- Bit nodeIndex (1-based) of the int32 node flag words (2 in antr, 8 in ant2)
 local function nodeFlag(flags, nodeIndex)
-    if nodeIndex <= 32 then
-        return band(flags[1], lshift(1, nodeIndex - 1)) ~= 0
-    end
-    if nodeIndex <= 64 then
-        return band(flags[2], lshift(1, nodeIndex - 33)) ~= 0
-    end
-    return false
+    local word = flags[rshift(nodeIndex - 1, 5) + 1]
+    return word ~= nil and band(word, lshift(1, band(nodeIndex - 1, 31))) ~= 0
 end
 
 -- File extension of an animation from its type, frame info and world-relative flag
@@ -439,7 +434,7 @@ end
 -------------------------------------------------------------------------------
 
 local function isCompressed(anim)
-    return band(anim.flags, 1) ~= 0
+    return anim.compressed
 end
 
 local function identityFrame(anim)
@@ -609,11 +604,14 @@ end
 -- Main
 -------------------------------------------------------------------------------
 
--- Tag fields the extraction uses
+-- Tag fields the extraction uses. rwanimations has no compressed frames
 local function animationInfo(animation)
-    local function pair(array)
-        return {array[1]["field_0"], array[2]["field_0"]}
+    local function words(array)
+        local list = {}
+        for i, item in ipairs(array) do list[i] = item["field_0"] end
+        return list
     end
+    local offsetToCompressed = animation["offset to compressed data"]
     return {
         name = animation["name"],
         type = animation["type"],
@@ -622,10 +620,11 @@ local function animationInfo(animation)
         checksum = animation["node list checksum"],
         nodeCount = animation["node count"],
         flags = animation["flags"],
-        transFlags = pair(animation["node trans. flag data"]),
-        rotFlags = pair(animation["node rotation flag data"]),
-        scaleFlags = pair(animation["node scale flag data"]),
-        offsetToCompressed = animation["offset to compressed data"],
+        transFlags = words(animation["node trans. flag data"]),
+        rotFlags = words(animation["node rotation flag data"]),
+        scaleFlags = words(animation["node scale flag data"]),
+        compressed = offsetToCompressed ~= nil and band(animation["flags"], 1) ~= 0,
+        offsetToCompressed = offsetToCompressed or 0,
         frameInfo = animation["frame info"],
         defaultData = animation["default data"],
         frameData = animation["frame data"]
@@ -778,6 +777,16 @@ function modelAnimations.decodeAll(root, tag, log)
 end
 
 modelAnimations.logLevel = logLevel
+
+-- For the antr -> ant2 converter: the pose of every node in every frame of one animation
+-- (translations × 100, as the JMA has them)
+function modelAnimations.framePoses(tag, animation)
+    dataReader = tagReader.openBytes(tag.bytes)
+    local anim = animationInfo(animation)
+    local _, frames = readPoses(anim, anim.frameCount)
+    dataReader = nil
+    return frames
+end
 
 function modelAnimations.write(root, output, options, tag)
     local outDir = assert(options[1], "missing output folder"):gsub("[\\/]+$", "")
