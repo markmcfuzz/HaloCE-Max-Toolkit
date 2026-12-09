@@ -10,7 +10,7 @@
 --	license is available at http://www.gnu.org/licenses/gpl.txt.
 ------------------------------------------------------------------------------
 
--- Lists a model_animations tag in the Model Animations tab (core\tag_editor\player.py); the
+-- Lists a model_animations or rwanimations tag in the Model Animations tab (core\tag_editor\player.py); the
 -- picked animation goes as keys on the scene bones with the same names (animation_player.ms)
 
 clearListener()
@@ -28,8 +28,8 @@ logger.log "=== IMPORTING MODEL ANIMATIONS ==="
 fn importModelAnimationsFile tagPath:undefined =
 (
 	if tagPath == undefined do
-		tagPath = getOpenFileName caption:"Select model_animations tag" \
-			types:"Model Animations (*.model_animations)|*.model_animations|All Files (*.*)|*.*" \
+		tagPath = getOpenFileName caption:"Select model_animations or rwanimations tag" \
+			types:"Animations (*.model_animations;*.rwanimations)|*.model_animations;*.rwanimations|All Files (*.*)|*.*" \
 			historyCategory:"HaloCEModelAnimations"
 	if tagPath == undefined then
 	(
@@ -38,10 +38,10 @@ fn importModelAnimationsFile tagPath:undefined =
 	)
 
 	local tagClass = getTagClass tagPath
-	if tagClass != "antr" then
+	if tagClass != "antr" and tagClass != "ant2" then
 	(
 		logger.error "Unknown or unsupported tag class: '{}'" args:#(tagClass)
-		messageBox "Unsupported tag type!\n\nSelect a model_animations tag." title:"Import Failed"
+		messageBox "Unsupported tag type!\n\nSelect a model_animations or rwanimations tag." title:"Import Failed"
 		return undefined
 	)
 	logger.info "Tag: '{}'" args:#(tagPath)
