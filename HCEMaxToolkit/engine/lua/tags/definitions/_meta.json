@@ -5,6 +5,7 @@
     "tag_index": {
         "mode": "model",
         "mod2": "gbxmodel",
+        "mod3": "rwmodel",
         "antr": "model_animations",
         "bitm": "bitmap",
         "colo": "color_table",
