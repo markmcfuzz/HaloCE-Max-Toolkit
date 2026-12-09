@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Actor variants in the Halo Tag Editor:** see, edit and export every field of an imported actor variant.
 - **Xbox Multipurpose Channel Order** (`Settings` > `Import Settings` > `GlyphFX`): imported `shader_model` and `shader_model_extended` show their multipurpose map in Xbox channel order, without changing the tag.
+- **RW-Model (beta):** a new model tag (`.rwmodel`) with up to 256 nodes, 4 bones per vertex, 128 regions, 256 permutations, 1024 shaders and up to 8 LODs set by distance in world units.
+  - **Import** (`Import` > `Tag` > `RW-Model`): one mesh per LOD of each permutation, with its skin, smoothing groups, normals, markers and materials.
+  - **Export** (`Export` > `RW-Model`): the region comes from the mesh's selection set, and the permutation and LOD from its name (`<region> <permutation> lod<n>`). The LOD distances are set on the root node.
+  - Objects, weapons, skies and globals accept an RW-Model as their model.
 
 ### Changed
 
