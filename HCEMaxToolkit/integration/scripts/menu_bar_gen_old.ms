@@ -74,6 +74,7 @@ fn createHaloCEToolkitMenu =
         addMacroToMenu importTagMenu "Halo CE" "ImportCollisionGeometry" mm displayName:"Model Collision Geometry"
         addMacroToMenu importTagMenu "Halo CE" "ImportObject" mm displayName:"Object"
         addMacroToMenu importTagMenu "Halo CE" "ImportPhysics" mm displayName:"Physics"
+        addMacroToMenu importTagMenu "Halo CE" "ImportRWModel" mm displayName:"RW-Model"
         addMacroToMenu importTagMenu "Halo CE" "ImportStructureBSP" mm displayName:"Scenario Structure BSP"
         addMacroToMenu importSourceMenu "Halo CE" "ImportAnimationData" mm displayName:"Jointed Model Animation (JMA)"
         addMacroToMenu importSourceMenu "Halo CE" "ImportJMS" mm displayName:"Jointed Model Skeleton (JMS)"
@@ -85,6 +86,7 @@ fn createHaloCEToolkitMenu =
         addMacroToMenu exportMenu "Halo CE" "ExportCameraTrack" mm displayName:"Camera Track"
         addMacroToMenu exportMenu "Halo CE" "ExportJointedModelAnimation" mm displayName:"JMA Animation"
         addMacroToMenu exportMenu "Halo CE" "ExportJMS" mm displayName:"JMS Model"
+        addMacroToMenu exportMenu "Halo CE" "ExportRWModel" mm displayName:"RW-Model"
         addMacroToMenu exportMenu "Halo CE" "BuildShaders" mm displayName:"Shaders"
 
         -- Add Tools macros, grouped by target game
