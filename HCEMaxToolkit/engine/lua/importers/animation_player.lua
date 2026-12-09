@@ -1,4 +1,4 @@
--- Every animation of a model_animations tag for the Animation Player, decoded once
+-- Every animation of a model_animations or rwanimations tag for the Animation Player, decoded once
 -- (builders\tag\model_animations\animation_player.ms reads it). Layout:
 --   node count, node names; animation count, per animation: name, ext, frame count, node count,
 --   moves (0/1); message count, per message: level, text; then each animation's poses.
@@ -7,7 +7,7 @@
 -- After the poses of a moves animation: per frame, its root translation without displacement.
 local modelAnimations = require "importers.model_animations"
 
-local animationPlayer = {group = "model_animations", version = 2}
+local animationPlayer = {group = {"model_animations", "rwanimations"}, version = 2}
 
 local identity = {trans = {0, 0, 0}, rot = {0, 0, 0, 1}, scale = 1}
 
