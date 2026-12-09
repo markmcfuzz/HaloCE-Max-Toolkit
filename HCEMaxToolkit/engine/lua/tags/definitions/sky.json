@@ -38,7 +38,8 @@
                     "definition": {
                         "flags": 0,
                         "allowed": [
-                            "mod2"
+                            "mod2",
+                            "mod3"
                         ]
                     }
                 },
