@@ -39,6 +39,7 @@ function menuCallback =
     local importStructureBspId = "ImportStructureBSP`Halo CE"
     local importModelAnimationsId = "ImportModelAnimations`Halo CE"
     local importActorVariantId = "ImportActorVariant`Halo CE"
+    local importRwModelId = "ImportRWModel`Halo CE"
     -- Actions in alphabetical order of their menu label
     importTagMenu.CreateAction "7E2F9B64-3A1C-4D85-9C0E-6B4A8F1D2E37" macroScriptTableId importActorVariantId
     importTagMenu.CreateAction "1A2B3C4D-5E6F-7081-92A3-B4C5D6E7F809" macroScriptTableId importCameraTrackId
@@ -47,6 +48,7 @@ function menuCallback =
     importTagMenu.CreateAction "3C4D1F2E-1C7C-4D2C-8F1E-4F6D1E2B8C9A" macroScriptTableId importCollisionId
     importTagMenu.CreateAction "B66A2CC0-42DD-4D53-A827-E61EE38CCFD4" macroScriptTableId importObjectId
     importTagMenu.CreateAction "5F6A7B8C-9D0E-4F1A-8B2C-3D4E5F6A7B8C" macroScriptTableId importPhysicsId
+    importTagMenu.CreateAction "16509798-252A-4183-9B34-61D13A4B1BF4" macroScriptTableId importRwModelId
     importTagMenu.CreateAction "2B3C4D5E-6F70-8192-A3B4-C5D6E7F8091B" macroScriptTableId importStructureBspId
     importSourceMenu.CreateAction "EFD414B5-0B36-4092-BE7E-39D785F91B05" macroScriptTableId importAnimDataId
     importSourceMenu.CreateAction "2B3C4D5E-6F70-8192-A3B4-C5D6E7F8091A" macroScriptTableId importJmsId
@@ -55,10 +57,12 @@ function menuCallback =
     local exportJmsId = "ExportJMS`Halo CE"
     local exportJmaId = "ExportJointedModelAnimation`Halo CE"
     local exportCameraTrackId = "ExportCameraTrack`Halo CE"
+    local exportRwModelId = "ExportRWModel`Halo CE"
     local buildShadersId = "BuildShaders`Halo CE"
     exportMenu.CreateAction "0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9" macroScriptTableId exportCameraTrackId
     exportMenu.CreateAction "6F5E4D3C-2B1A-0D9C-8B7A-6E5F4D3C2B1A" macroScriptTableId exportJmaId
     exportMenu.CreateAction "9A8B7C6D-5E4F-3A2B-1C0D-EF1A2B3C4D5E" macroScriptTableId exportJmsId
+    exportMenu.CreateAction "C4E1A7B2-5D93-4F68-A0B1-7E2C9D4F3A85" macroScriptTableId exportRwModelId
     exportMenu.CreateAction "6B1F2C3D-8E4A-4F5B-9C6D-7E8F9A0B1C2D" macroScriptTableId buildShadersId
     
     -- Add Tools submenus, grouped by target game
