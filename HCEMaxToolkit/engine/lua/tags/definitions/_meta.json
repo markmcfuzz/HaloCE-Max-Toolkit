@@ -6,6 +6,7 @@
         "mode": "model",
         "mod2": "gbxmodel",
         "mod3": "rwmodel",
+        "ant2": "rwanimations",
         "antr": "model_animations",
         "bitm": "bitmap",
         "colo": "color_table",

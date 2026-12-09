@@ -151,7 +151,8 @@
                     "definition": {
                         "flags": 0,
                         "allowed": [
-                            "antr"
+                            "antr",
+                            "ant2"
                         ]
                     }
                 },
