@@ -56,6 +56,18 @@ end
 -------------------------------------------------------------------------------
 
 -- Fixed part of one element into p at elementStart (padding stays zero)
+-- Bytes of a data field: a Lua string (0 or nil = none). What tag_reader gives ({offset, size})
+-- has no bytes, so it can't be written back
+local function dataBytes(field, value)
+    if value == nil or value == 0 then
+        return ""
+    end
+    if type(value) ~= "string" then
+        error(("data field '%s' needs its bytes as a string"):format(field.key), 0)
+    end
+    return value
+end
+
 local function writeFixed(structDef, element, p, elementStart)
     for _, field in ipairs(structDef.fields) do
         local at = elementStart + field.offset
@@ -98,14 +110,14 @@ local function writeFixed(structDef, element, p, elementStart)
                 writeFixed(field.sub, value[j], p, at + (j - 1) * field.sub.size)
             end
         elseif r == readAs.data then
-            error(("data field '%s' can't be written yet"):format(field.key), 0)
+            put32(p, at, #dataBytes(field, value))
         end
     end
 end
 
 local writeBlock -- writeTail and writeBlock call each other
 
--- Tail of one element (ref paths and child blocks, in field order) appended to out
+-- Tail of one element (ref paths, data bytes and child blocks, in field order) appended to out
 local function writeTail(structDef, element, out)
     for _, field in ipairs(structDef.fields) do
         local r = field.readAs
@@ -113,6 +125,11 @@ local function writeTail(structDef, element, out)
             local path = element[field.key].path
             if #path > 0 then
                 out[#out + 1] = path .. "\0"
+            end
+        elseif r == readAs.data then
+            local bytes = dataBytes(field, element[field.key])
+            if #bytes > 0 then
+                out[#out + 1] = bytes
             end
         elseif r == readAs.block then
             writeBlock(definitions:blockStruct(field), element[field.key], out)
