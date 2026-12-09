@@ -397,6 +397,8 @@ fn tagEditorCloseAll =
 fileIn (rootEngine + "builders\\tag\\object\\export_tag.ms")
 -- Change colors shown on the model's materials (applyObjectChangeColors)
 fileIn (rootEngine + "builders\\tag\\object\\change_colors.ms")
+-- Shader tag fields on GlyphFX materials: after change_colors.ms (uses it), before shader_permutation.ms
+fileIn (rootEngine + "builders\\tag\\shared\\shader_tag_ca.ms")
 -- Bitmap index of the model's shaders (applyObjectShaderPermutation)
 fileIn (rootEngine + "builders\\tag\\object\\shader_permutation.ms")
 -- Bounding radius helper (createBoundingRadiusHelper, applyObjectBoundingRadius, tagEditorAddBoundingRadius)
