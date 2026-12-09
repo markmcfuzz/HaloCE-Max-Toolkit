@@ -36,8 +36,6 @@ fileIn (scriptDir + "utils\\bone_keys.ms")
 fileIn (rootEngine + "builders\\tag\\object\\tag_editor.ms")
 -- Physics and .vehicle Points from templates (after tag_editor.ms: uses sceneModelNodes)
 fileIn (rootEngine + "builders\\tag\\physics\\new_from_template.ms")
--- Shader tag fields kept on GlyphFX materials, for the tag editor
-fileIn (rootEngine + "builders\\tag\\shared\\shader_tag_ca.ms")
 -- GlyphFX Animation Preview follows the timeline (after tag_editor.ms: uses collectSubMaterials)
 fileIn (rootEngine + "builders\\tag\\shared\\shader_animation.ms")
 -- Names of tag Points, markers and nodes in the viewport (after tag_editor.ms and helper_builder.ms)
